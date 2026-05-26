@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HR — All Candidates</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:Arial,sans-serif; background:#0d0d1a; color:#fff; min-height:100vh; }
+
+    nav {
+      background:#111122; padding:16px 32px;
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.08);
+    }
+    nav h1 { color:#00e5ff; font-size:22px; }
+    nav a {
+      color:#aaa; text-decoration:none; margin-left:16px;
+      padding:8px 16px; border-radius:6px; border:1px solid #333;
+    }
+    nav a:hover { color:#00e5ff; border-color:#00e5ff; }
+    nav a.active { color:#00e5ff; border-color:#00e5ff; }
+
+    .wrap { max-width:1200px; margin:40px auto; padding:0 20px; }
+
+    h2 { font-size:30px; margin-bottom:8px; }
+    h2 span { color:#00e5ff; }
+    .sub { color:#888; margin-bottom:28px; }
+
+    /* Filters */
+    .filters {
+      display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;
+      align-items:center;
+    }
+    select {
+      padding:10px 16px; background:#111122; border:1px solid #2a2a3e;
+      border-radius:8px; color:#fff; font-size:14px; outline:none; cursor:pointer;
+    }
+    select:focus { border-color:#00e5ff; }
+    .filter-label { color:#888; font-size:14px; }
+
+    .refresh-btn {
+      padding:10px 20px; background:transparent; border:1px solid #2a2a3e;
+      border-radius:8px; color:#aaa; cursor:pointer; font-size:14px;
+      transition:all 0.2s; margin-left:auto;
+    }
+    .refresh-btn:hover { border-color:#00e5ff; color:#00e5ff; }
+
+    /* Stats row */
+    .stats-row {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+      margin-bottom:28px;
+    }
+    .stat {
+      background:#111122; border:1px solid #1a1a2e;
+      border-radius:10px; padding:18px 22px;
+    }
+    .stat .n { font-size:32px; font-weight:bold; }
+    .stat .l { font-size:12px; color:#666; margin-top:4px; }
+
+    /* Table */
+    .card {
+      background:#111122; border:1px solid #1a1a2e;
+      border-radius:12px; overflow:hidden;
+    }
+    .card-header {
+      padding:18px 24px; border-bottom:1px solid #1a1a2e;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .card-header h3 { font-size:16px; }
+    .count-badge {
+      padding:4px 12px; background:#1a1a2e; border-radius:100px;
+      font-size:13px; color:#888;
+    }
+
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th {
+      padding:12px 18px; text-align:left; font-size:11px;
+      color:#555; text-transform:uppercase; letter-spacing:0.8px;
+      border-bottom:1px solid #1a1a2e; white-space:nowrap;
+    }
+    td { padding:14px 18px; border-bottom:1px solid #0d0d1a; vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(255,255,255,0.02); }
+
+    /* Badges */
+    .badge {
+      padding:4px 10px; border-radius:100px;
+      font-size:11px; font-weight:bold; text-transform:uppercase;
+    }
+    .badge.shortlisted { background:rgba(0,255,136,0.1); color:#00ff88; border:1px solid rgba(0,255,136,0.2); }
+    .badge.rejected    { background:rgba(255,77,109,0.1); color:#ff4d6d; border:1px solid rgba(255,77,109,0.2); }
+    .badge.pass { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .badge.fail { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .badge.pending { background:rgba(255,190,11,0.1); color:#ffbe0b; border:1px solid rgba(255,190,11,0.2); }
+
+    /* Score pill */
+    .score {
+      padding:4px 10px; border-radius:6px;
+      font-weight:bold; font-size:13px; display:inline-block;
+    }
+    .score.high { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .score.mid  { background:rgba(255,190,11,0.1); color:#ffbe0b; }
+    .score.low  { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+
+    /* Skills */
+    .skills { display:flex; gap:4px; flex-wrap:wrap; }
+    .skill-tag {
+      padding:2px 8px; background:#1a1a2e; border-radius:4px;
+      font-size:11px; color:#888;
+    }
+
+    .tag-miss{
+  background: rgba(255,77,109,0.12);
+  color:#ff4d6d;
+  padding:4px 8px;
+  border-radius:6px;
+  font-size:11px;
+  margin:2px;
+  display:inline-block;
+}
+
+    /* Warnings */
+    .warn-count { color:#ff4d6d; font-weight:bold; }
+
+    /* Empty state */
+    .empty {
+      text-align:center; padding:60px 20px; color:#555;
+    }
+    .empty .icon { font-size:48px; margin-bottom:12px; }
+
+    /* Loading */
+    .loading {
+      text-align:center; padding:40px; color:#555;
+    }
+
+    /* Search */
+    .search-input {
+      padding:10px 16px; background:#111122; border:1px solid #2a2a3e;
+      border-radius:8px; color:#fff; font-size:14px; outline:none;
+      width:220px;
+    }
+    .search-input:focus { border-color:#00e5ff; }
+    .search-input::placeholder { color:#555; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>HR System</h1>
+  <div>
+    <a href="index.html">📤 Upload CVs</a>
+    <a href="dashboard.html">📊 Dashboard</a>
+    <a href="candidates.html" class="active">👥 Candidates</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <h2>All <span>Candidates</span></h2>
+  <p class="sub">View, filter and track every candidate and their exam status.</p>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat">
+      <div class="n" style="color:#00e5ff" id="sTotal">—</div>
+      <div class="l">Total Candidates</div>
+    </div>
+    <div class="stat">
+      <div class="n" style="color:#00ff88" id="sShort">—</div>
+      <div class="l">Shortlisted</div>
+    </div>
+    <div class="stat">
+      <div class="n" style="color:#ff4d6d" id="sReject">—</div>
+      <div class="l">Rejected</div>
+    </div>
+    <div class="stat">
+      <div class="n" style="color:#ffbe0b" id="sExamPending">—</div>
+      <div class="l">Exam Pending</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <span class="filter-label">Filter by:</span>
+
+    <select id="filterRole" onchange="loadCandidates()">
+      <option value="">All Roles</option>
+      <option value="Full Stack Engineer">Full Stack Engineer</option>
+      <option value="Platform Engineer">Platform Engineer</option>
+      <option value="AI Engineer">AI Engineer</option>
+      <option value="AI Architect">AI Architect</option>
+    </select>
+
+    <select id="filterStatus" onchange="loadCandidates()">
+      <option value="">All Status</option>
+      <option value="shortlisted">Shortlisted</option>
+      <option value="rejected">Rejected</option>
+    </select>
+
+    <select id="filterExam" onchange="loadCandidates()">
+      <option value="">All Exam Status</option>
+      <option value="completed">Exam Completed</option>
+      <option value="pending">Exam Pending</option>
+      <option value="passed">Exam Passed</option>
+      <option value="failed">Exam Failed</option>
+    </select>
+
+    <input
+      class="search-input"
+      id="searchInput"
+      type="text"
+      placeholder="🔍 Search name or email..."
+      oninput="filterTable()"
+    >
+
+    <button class="refresh-btn" onclick="loadCandidates()">🔄 Refresh</button>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-header">
+      <h3>Candidate List</h3>
+      <span class="count-badge" id="countBadge">0 candidates</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Skills</th>
+            <th>CV Score</th>
+            <th>Status</th>
+            <th>Exam</th>
+            <th>Exam Score</th>
+            <th>Result</th>
+            <th>Warnings</th>
+            <th>Applied</th>
+            <th>Resume</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr>
+            <td colspan="12" class="loading">Loading candidates...</td>
+            <td colspan="13" class="loading">Loading candidates...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let allCandidates = [];
+
+// Load on page open
+window.onload = () => loadCandidates();
+
+async function loadCandidates() {
+  const role   = document.getElementById('filterRole').value;
+  const status = document.getElementById('filterStatus').value;
+
+  try {
+    let url = `${API}/candidates?`;
+
+    if (role) {
+      url += `role=${encodeURIComponent(role)}&`;
+    }
+
+    if (status) {
+      url += `status=${encodeURIComponent(status)}&`;
+    }
+
+    // ✅ GET TOKEN FROM LOCAL STORAGE
+    const token = localStorage.getItem('hr_auth_token') || localStorage.getItem('hr_token');
+
+    // ✅ IF TOKEN MISSING
+    if (!token) {
+      alert('Please login first.');
+      window.location.href = 'index.html';
+      return;
+    }
+
+    // ✅ AUTHENTICATED REQUEST
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    // ✅ SESSION EXPIRED / INVALID TOKEN
+    if (res.status === 401) {
+      alert('Session expired. Please login again.');
+
+      localStorage.removeItem('hr_auth_token');
+      localStorage.removeItem('hr_token');
+
+      window.location.href = 'index.html';
+
+      return;
+    }
+
+    // ✅ OTHER SERVER ERRORS
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    // ✅ PARSE DATA
+    allCandidates = await res.json();
+
+    // ✅ SAFETY CHECK
+    if (!Array.isArray(allCandidates)) {
+      allCandidates = [];
+    }
+
+    updateStats(allCandidates);
+    applyExamFilter();
+
+  } catch (err) {
+
+    console.error('Candidates Load Error:', err);
+
+    document.getElementById('tbody').innerHTML = `
+      <tr>
+        <td colspan="12" class="empty">
+          <td colspan="13" class="empty">
+          <div class="icon">⚠️</div>
+          <div>
+            Failed to load candidates.<br><br>
+            Check:
+            <br>• Backend running
+            <br>• MongoDB connected
+            <br>• Login session active
+            <br><br>
+            Open browser console (F12) for details.
+          </div>
+        </td>
+      </tr>`;
+  }
+}
+
+function updateStats(data) {
+  const short       = data.filter(c => c.status === 'shortlisted').length;
+  const reject      = data.filter(c => c.status === 'rejected').length;
+  const examPending = data.filter(c => c.status === 'shortlisted' && !c.examCompleted).length;
+
+  document.getElementById('sTotal').textContent      = data.length;
+  document.getElementById('sShort').textContent      = short;
+  document.getElementById('sReject').textContent     = reject;
+  document.getElementById('sExamPending').textContent = examPending;
+}
+
+function applyExamFilter() {
+  const examFilter = document.getElementById('filterExam').value;
+  let filtered = [...allCandidates];
+
+  if (examFilter === 'completed') filtered = filtered.filter(c => c.examCompleted);
+  if (examFilter === 'pending')   filtered = filtered.filter(c => !c.examCompleted && c.status === 'shortlisted');
+  if (examFilter === 'passed')    filtered = filtered.filter(c => c.examPassed === true);
+  if (examFilter === 'failed')    filtered = filtered.filter(c => c.examCompleted && c.examPassed === false);
+
+  renderTable(filtered);
+}
+
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = allCandidates.filter(c =>
+    c.name?.toLowerCase().includes(search) ||
+    c.email?.toLowerCase().includes(search)
+  );
+  renderTable(filtered);
+}
+
+function renderTable(data) {
+  document.getElementById('countBadge').textContent = `${data.length} candidates`;
+
+  if (data.length === 0) {
+    document.getElementById('tbody').innerHTML = `
+      <tr>
+        <td colspan="12" class="empty">
+          <div class="icon">👥</div>
+          <div>No candidates found for selected filters.</div>
+        </td>
+      </tr>`;
+    return;
+  }
+
+  document.getElementById('tbody').innerHTML = data.map((c, i) => {
+
+    // CV Score color
+    const scoreClass = c.score >= 70 ? 'high' : c.score >= 50 ? 'mid' : 'low';
+
+    // Skills tags (show max 3)
+    const skills = (c.skills || []).slice(0, 3).map(s =>
+      `<span class="skill-tag">${s}</span>`
+    ).join('') || '<span style="color:#555">—</span>';
+
+    // Exam status
+    let examStatus = '—';
+    if (c.status === 'shortlisted' && !c.examCompleted) {
+      examStatus = '<span class="badge pending">Pending</span>';
+    } else if (c.examCompleted) {
+      examStatus = '<span class="badge pass">Done</span>';
+    }
+
+    // Exam score
+    const examScore = c.examScore != null
+      ? `<span class="score ${c.examScore >= 65 ? 'high' : 'low'}">${c.examScore}%</span>`
+      : '—';
+
+    // Result
+    const result = c.examCompleted
+      ? `<span class="badge ${c.examPassed ? 'pass' : 'fail'}">${c.examPassed ? '✅ Pass' : '❌ Fail'}</span>`
+      : '—';
+
+    // Warnings
+    const warnings = c.warnings > 0
+      ? `<span class="warn-count">⚠️ ${c.warnings}</span>`
+      : c.examCompleted ? '0' : '—';
+
+    // Date
+    const date = c.appliedAt
+      ? new Date(c.appliedAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })
+      : '—';
+
+    return `
+      <tr>
+        <td style="color:#555">${i + 1}</td>
+        <td style="font-weight:600">${c.name || '—'}</td>
+        <td style="color:#777; font-size:13px">${c.email || '—'}</td>
+        <td style="font-size:13px; color:#aaa">${c.role || '—'}</td>
+        <td><div class="skills">${skills}</div></td>
+        <td><span class="score ${scoreClass}">${c.score}</span></td>
+        <td><span class="badge ${c.status}">${c.status}</span></td>
+        <td>${examStatus}</td>
+        <td>${examScore}</td>
+        <td>${result}</td>
+        <td>${warnings}</td>
+        <td style="color:#555; font-size:13px">${date}</td>
+        <td>${c.resumeFile
+          ? `<a href="http://localhost:5000/uploads/${c.resumeFile}" target="_blank" rel="noopener" style="
+              padding:5px 14px; background:rgba(0,229,255,0.08);
+              border:1px solid rgba(0,229,255,0.25); color:#00e5ff;
+              border-radius:6px; font-size:12px; font-weight:bold;
+              text-decoration:none; display:inline-block;">📄 View</a>`
+          : '<span style="color:#444;font-size:12px;font-style:italic">No file</span>'
+        }</td>
+      </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

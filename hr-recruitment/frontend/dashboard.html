@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HR Dashboard</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:Arial,sans-serif; background:#0d0d1a; color:#fff; min-height:100vh; }
+    nav { background:#111122; padding:16px 32px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+    nav h1 { color:#00e5ff; font-size:22px; }
+    nav a { color:#aaa; text-decoration:none; margin-left:16px; padding:8px 16px; border-radius:6px; border:1px solid #333; }
+    nav a:hover { color:#00e5ff; border-color:#00e5ff; }
+    .wrap { width:100%; max-width:1600px; margin:40px auto; padding:0 20px; }
+    h2 { font-size:30px; margin-bottom:8px; }
+    h2 span { color:#00e5ff; }
+    .sub { color:#888; margin-bottom:32px; }
+    .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:32px; }
+    .stat { background:#111122; border:1px solid #1a1a2e; border-radius:12px; padding:20px 24px; text-align:center; }
+    .stat .n { font-size:36px; font-weight:bold; display:flex; justify-content:center; align-items:center; }
+    .stat .l { font-size:18px; color:#666; margin-top:4px; text-align:center; }
+    .card { background:#111122; border:1px solid #1a1a2e; border-radius:12px; padding:0; overflow:hidden; }
+    .table-wrap { width:100%; overflow-x:auto; overflow-y:hidden; }
+    table { min-width:1600px; width:100%; border-collapse:collapse; font-size:16px; }
+    th, td { white-space:nowrap; }
+    th { padding:14px 16px; text-align:left; font-size:13px; color:#888; text-transform:uppercase; border-bottom:1px solid #1a1a2e; letter-spacing:0.5px; }
+    td { padding:15px 16px; border-bottom:1px solid #0d0d1a; vertical-align:middle; font-size:15px; }
+    .badge { padding:5px 12px; border-radius:100px; font-size:13px; font-weight:bold; }
+    .badge.shortlisted { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .badge.rejected    { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .badge.pass { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .badge.fail { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .score { padding:4px 12px; border-radius:6px; font-weight:bold; font-size:14px; }
+    .high { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .mid  { background:rgba(255,190,11,0.1); color:#ffbe0b; }
+    .low  { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .card-title { padding:20px 24px; border-bottom:1px solid #1a1a2e; font-size:20px; font-weight:bold; }
+    .btn-resume {
+      padding:7px 16px;
+      background:rgba(0,229,255,0.08);
+      border:1px solid rgba(0,229,255,0.25);
+      color:#00e5ff;
+      border-radius:6px;
+      font-size:14px;
+      font-weight:bold;
+      cursor:pointer;
+      text-decoration:none;
+      display:inline-block;
+      transition:all 0.2s;
+      white-space:nowrap;
+    }
+    .btn-resume:hover { background:rgba(0,229,255,0.18); border-color:#00e5ff; box-shadow:0 0 10px rgba(0,229,255,0.25); }
+    .no-resume { color:#444; font-size:13px; font-style:italic; }
+
+    /* ── NEW: View Score button ── */
+    .btn-score {
+      padding:7px 16px;
+      background:rgba(139,92,246,0.1);
+      border:1px solid rgba(139,92,246,0.3);
+      color:#a78bfa;
+      border-radius:6px;
+      font-size:14px;
+      font-weight:bold;
+      cursor:pointer;
+      text-decoration:none;
+      display:inline-block;
+      transition:all 0.2s;
+      white-space:nowrap;
+      margin-left:8px;
+    }
+    .btn-score:hover { background:rgba(139,92,246,0.22); border-color:#a78bfa; box-shadow:0 0 10px rgba(139,92,246,0.25); }
+
+    /* ── Column widths ── */
+    th:nth-child(2), td:nth-child(2) { min-width:200px; }
+    th:nth-child(3), td:nth-child(3) { min-width:260px; }
+    th:nth-child(4), td:nth-child(4) { min-width:160px; }
+    th:nth-child(5), td:nth-child(5) { min-width:160px; }
+    th:nth-child(6), td:nth-child(6) { min-width:130px; }
+    th:nth-child(7), td:nth-child(7) { min-width:120px; }
+    th:nth-child(8), td:nth-child(8) { min-width:110px; }
+    th:nth-child(9), td:nth-child(9) { min-width:280px; }
+
+    /* ── Circular progress bar ── */
+    .circ-wrap { display:inline-flex; align-items:center; gap:10px; }
+    .circ { position:relative; width:48px; height:48px; flex-shrink:0; }
+    .circ svg { transform:rotate(-90deg); width:48px; height:48px; }
+    .circ .track { fill:none; stroke:#1a1a2e; stroke-width:4; }
+    .circ .fill { fill:none; stroke-width:4; stroke-linecap:round; transition:stroke-dashoffset 0.8s ease, stroke 0.4s ease; stroke-dasharray:125.66; stroke-dashoffset:125.66; }
+    .circ .pct-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold; line-height:1; }
+    @keyframes pulse-ring { 0%{opacity:0.6;transform:rotate(-90deg) scale(1);}50%{opacity:1;transform:rotate(-90deg) scale(1.04);}100%{opacity:0.6;transform:rotate(-90deg) scale(1);} }
+    .circ.evaluating svg { animation:pulse-ring 1.2s ease-in-out infinite; }
+    @keyframes spin { to{transform:rotate(360deg);} }
+    .spinner { width:12px;height:12px;border:2px solid rgba(0,229,255,0.2);border-top-color:#00e5ff;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block;vertical-align:middle; }
+    td.cell-name  { font-size:16px; font-weight:600; }
+    td.cell-email { font-size:14px; color:#888; }
+    td.cell-role  { font-size:14px; }
+    td.cell-num   { font-size:14px; color:#555; }
+
+    /* ══════════════════════════════════════
+       VIEW SCORE MODAL
+       ══════════════════════════════════════ */
+    #scoreModal {
+      display:none;
+      position:fixed;
+      inset:0;
+      z-index:9999;
+      background:rgba(0,0,0,0.75);
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    #scoreModal.open { display:flex; }
+
+    .score-panel {
+      background:#111122;
+      border:1px solid #2a2a4a;
+      border-radius:16px;
+      width:100%;
+      max-width:860px;
+      max-height:90vh;
+      overflow-y:auto;
+      position:relative;
+      scrollbar-width:thin;
+      scrollbar-color:#2a2a4a #111122;
+    }
+    .score-panel::-webkit-scrollbar { width:6px; }
+    .score-panel::-webkit-scrollbar-track { background:#111122; }
+    .score-panel::-webkit-scrollbar-thumb { background:#2a2a4a; border-radius:3px; }
+
+    .sp-header {
+      padding:24px 28px 20px;
+      border-bottom:1px solid #1a1a2e;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      position:sticky;
+      top:0;
+      background:#111122;
+      z-index:10;
+    }
+    .sp-header-left h3 { font-size:20px; color:#fff; margin-bottom:4px; }
+    .sp-header-left p  { font-size:13px; color:#666; }
+    .sp-close {
+      background:rgba(255,255,255,0.05);
+      border:1px solid #2a2a4a;
+      color:#aaa;
+      border-radius:8px;
+      width:36px; height:36px;
+      font-size:20px;
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0;
+      transition:all 0.2s;
+      margin-left:16px;
+    }
+    .sp-close:hover { background:rgba(255,77,109,0.12); border-color:#ff4d6d; color:#ff4d6d; }
+
+    .sp-body { padding:24px 28px; }
+
+    /* Score hero row */
+    .sp-hero {
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:12px;
+      margin-bottom:24px;
+    }
+    .sp-metric {
+      background:#0d0d1a;
+      border:1px solid #1a1a2e;
+      border-radius:10px;
+      padding:14px 16px;
+      text-align:center;
+    }
+    .sp-metric .sp-m-val { font-size:28px; font-weight:bold; margin-bottom:4px; }
+    .sp-metric .sp-m-lbl { font-size:12px; color:#666; text-transform:uppercase; letter-spacing:0.5px; }
+
+    /* Section titles */
+    .sp-section { margin-bottom:24px; }
+    .sp-section-title {
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:0.6px;
+      color:#666;
+      border-bottom:1px solid #1a1a2e;
+      padding-bottom:8px;
+      margin-bottom:14px;
+    }
+
+    /* Recommendation badge */
+    .sp-rec {
+      display:inline-block;
+      padding:6px 18px;
+      border-radius:100px;
+      font-size:14px;
+      font-weight:bold;
+    }
+    .sp-rec.accept { background:rgba(0,255,136,0.1); color:#00ff88; border:1px solid rgba(0,255,136,0.2); }
+    .sp-rec.reject { background:rgba(255,77,109,0.1); color:#ff4d6d; border:1px solid rgba(255,77,109,0.2); }
+
+    /* Dimension bars */
+    .dim-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px 24px;
+    }
+    .dim-row { display:flex; align-items:center; gap:10px; }
+    .dim-name { font-size:12px; color:#888; width:140px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dim-bar-wrap { flex:1; background:#1a1a2e; border-radius:4px; height:6px; overflow:hidden; }
+    .dim-bar-fill { height:100%; border-radius:4px; transition:width 0.6s ease; }
+    .dim-val { font-size:12px; font-weight:bold; width:30px; text-align:right; flex-shrink:0; }
+    .dim-reason { font-size:11px; color:#555; margin-top:2px; white-space:normal; line-height:1.3; }
+
+    /* Keyword pills */
+    .kw-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .kw-pill {
+      padding:4px 12px;
+      border-radius:100px;
+      font-size:12px;
+      font-weight:bold;
+    }
+    .kw-pill.match { background:rgba(0,255,136,0.08); color:#00ff88; border:1px solid rgba(0,255,136,0.2); }
+    .kw-pill.miss  { background:rgba(255,77,109,0.08); color:#ff4d6d; border:1px solid rgba(255,77,109,0.2); }
+
+    /* Strengths / weaknesses list */
+    .sp-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
+    .sp-list li {
+      font-size:14px;
+      color:#ccc;
+      padding-left:20px;
+      position:relative;
+      line-height:1.5;
+    }
+    .sp-list li::before { position:absolute; left:0; font-weight:bold; }
+    .sp-list.strengths li::before { content:'✓'; color:#00ff88; }
+    .sp-list.weaknesses li::before { content:'✗'; color:#ff4d6d; }
+    .sp-list.risks li::before { content:'⚠'; color:#ffbe0b; }
+
+    /* AI Summary box */
+    .sp-summary {
+      background:#0d0d1a;
+      border:1px solid #1a1a2e;
+      border-left:3px solid #a78bfa;
+      border-radius:8px;
+      padding:14px 18px;
+      font-size:14px;
+      color:#ccc;
+      line-height:1.7;
+    }
+
+    /* Confidence + interview round row */
+    .sp-tags { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .sp-tag {
+      padding:5px 14px;
+      border-radius:8px;
+      font-size:13px;
+      font-weight:bold;
+    }
+    .sp-tag.conf-high   { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .sp-tag.conf-medium { background:rgba(255,190,11,0.1); color:#ffbe0b; }
+    .sp-tag.conf-low    { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .sp-tag.neutral     { background:rgba(255,255,255,0.06); color:#aaa; }
+
+    /* Loading state */
+    .sp-loading {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      padding:60px 28px;
+      gap:16px; color:#666; font-size:15px;
+    }
+    .sp-spinner {
+      width:36px; height:36px;
+      border:3px solid rgba(139,92,246,0.2);
+      border-top-color:#a78bfa;
+      border-radius:50%;
+      animation:spin 0.8s linear infinite;
+    }
+
+    /* Error state */
+    .sp-error {
+      padding:40px 28px; text-align:center; color:#ff4d6d; font-size:15px;
+    }
+
+    /* Scrollable sub-section for AI detail */
+    .sp-ai-badge {
+      display:inline-block;
+      padding:3px 10px;
+      border-radius:6px;
+      font-size:11px;
+      font-weight:bold;
+      margin-left:8px;
+      vertical-align:middle;
+    }
+    .sp-ai-badge.ai  { background:rgba(139,92,246,0.15); color:#a78bfa; }
+    .sp-ai-badge.fb  { background:rgba(255,190,11,0.12); color:#ffbe0b; }
+  </style>
+</head>
+<body>
+<nav>
+  <h1>HR System</h1>
+  <div>
+    <a href="index.html">📤 Upload CVs</a>
+    <a href="dashboard.html">📊 Dashboard</a>
+    <a href="candidates.html">👥 Candidates</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <h2>HR <span>Dashboard</span></h2>
+  <p class="sub">Live recruitment overview</p>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="n" style="color:#00e5ff" id="sTotal">—</div><div class="l">Total Resumes</div></div>
+    <div class="stat"><div class="n" style="color:#00ff88" id="sShort">—</div><div class="l">Shortlisted</div></div>
+    <div class="stat"><div class="n" style="color:#ff4d6d" id="sReject">—</div><div class="l">Rejected</div></div>
+    <div class="stat"><div class="n" style="color:#ffbe0b" id="sExam">—</div><div class="l">Exam Done</div></div>
+    <div class="stat"><div class="n" style="color:#00ff88" id="sPass">—</div><div class="l">Exam Passed</div></div>
+  </div>
+
+  <div class="card table-wrap">
+    <div class="card-title">All Candidates</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>CV Score</th>
+          <th>Status</th>
+          <th>Exam Score</th>
+          <th>Result</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     VIEW SCORE MODAL
+     ══════════════════════════════════════ -->
+<div id="scoreModal" role="dialog" aria-modal="true" aria-labelledby="sp-title">
+  <div class="score-panel" id="scorePanel">
+    <div class="sp-loading" id="spLoading">
+      <div class="sp-spinner"></div>
+      Loading score details…
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+
+/* ─────────────────────────────────────────────
+   CIRCULAR PROGRESS HELPERS (unchanged)
+   ───────────────────────────────────────────── */
+function circColor(score) {
+  if (score >= 70) return '#00ff88';
+  if (score >= 50) return '#ffbe0b';
+  return '#ff4d6d';
+}
+
+function buildCircle(score, isEvaluating) {
+  const r = 20;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, score || 0));
+  const offset = circ - (pct / 100) * circ;
+  const color = circColor(pct);
+  return `
+    <div class="circ${isEvaluating ? ' evaluating' : ''}">
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <circle class="track" cx="24" cy="24" r="${r}"/>
+        <circle class="fill"
+          cx="24" cy="24" r="${r}"
+          stroke="${color}"
+          style="stroke-dashoffset:${offset.toFixed(2)}"/>
+      </svg>
+      <div class="pct-label" style="color:${color}">${isEvaluating ? '<span class="spinner"></span>' : pct + '%'}</div>
+    </div>`;
+}
+
+function animateCircles() {
+  document.querySelectorAll('.circ .fill').forEach(el => {
+    const target = el.style.strokeDashoffset;
+    el.style.strokeDashoffset = '125.66';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { el.style.strokeDashoffset = target; });
+    });
+  });
+}
+
+/* ─────────────────────────────────────────────
+   VIEW SCORE MODAL LOGIC
+   ───────────────────────────────────────────── */
+const DIMENSION_LABELS = {
+  roleRelevance      : 'Role Relevance',
+  technicalSkills    : 'Technical Skills',
+  domainKnowledge    : 'Domain Knowledge',
+  experienceDepth    : 'Experience Depth',
+  experienceBreadth  : 'Experience Breadth',
+  educationalQual    : 'Education',
+  certifications     : 'Certifications',
+  leadershipCap      : 'Leadership',
+  problemSolving     : 'Problem Solving',
+  businessImpact     : 'Business Impact',
+  communicationInd   : 'Communication',
+  stabilityContinu   : 'Stability',
+  growthTrajectory   : 'Growth Trajectory',
+  culturalFit        : 'Cultural Fit',
+  innovationLearning : 'Innovation & Learning',
+  toolPlatform       : 'Tools & Platforms',
+  globalExposure     : 'Global Exposure',
+  complianceGov      : 'Compliance / Gov',
+  deliveryMethod     : 'Delivery Method',
+  resumeQuality      : 'Resume Quality',
+};
+
+function dimBarColor(val) {
+  if (val >= 70) return '#00ff88';
+  if (val >= 45) return '#ffbe0b';
+  return '#ff4d6d';
+}
+
+function confClass(conf) {
+  const c = (conf || '').toLowerCase();
+  if (c === 'high')   return 'conf-high';
+  if (c === 'medium') return 'conf-medium';
+  return 'conf-low';
+}
+
+function renderScoreModal(data) {
+  const score = data.score || 0;
+  const sem   = data.semanticScore  || 0;
+  const kw    = data.keywordScore   || 0;
+  const dim   = data.dimensionScore || 0;
+  const isAI  = data.scoredByAI;
+  const rec   = (data.recommendation || '').toUpperCase();
+
+  /* Build dimension rows */
+  const dims = data.dimensions || {};
+  const dimReasons = data.dimensionReasons || {};
+  let dimHTML = '';
+  const dimKeys = Object.keys(DIMENSION_LABELS);
+  for (let i = 0; i < dimKeys.length; i += 2) {
+    const buildRow = (key) => {
+      if (!key) return '';
+      const label  = DIMENSION_LABELS[key] || key;
+      const val    = Math.round(dims[key] || 0);
+      const color  = dimBarColor(val);
+      const reason = dimReasons[key] || '';
+      return `
+        <div>
+          <div class="dim-row">
+            <span class="dim-name" title="${label}">${label}</span>
+            <div class="dim-bar-wrap">
+              <div class="dim-bar-fill" style="width:${val}%;background:${color};"></div>
+            </div>
+            <span class="dim-val" style="color:${color}">${val}</span>
+          </div>
+          ${reason ? `<div class="dim-reason" style="padding-left:150px">${reason}</div>` : ''}
+        </div>`;
+    };
+    dimHTML += `
+      <div style="display:contents">
+        ${buildRow(dimKeys[i])}
+        ${buildRow(dimKeys[i+1])}
+      </div>`;
+  }
+
+  /* Keywords */
+  const matched = data.matchedKeywords || [];
+  const missing = data.missingKeywords || data.missingSkills || [];
+  const matchedHTML = matched.length
+    ? matched.map(k => `<span class="kw-pill match">${k}</span>`).join('')
+    : '<span style="color:#555;font-size:13px">None recorded</span>';
+  const missingHTML = missing.length
+    ? missing.map(k => `<span class="kw-pill miss">${k}</span>`).join('')
+    : '<span style="color:#00ff88;font-size:13px;font-weight:bold">✓ No missing keywords</span>';
+
+  /* Strengths / Weaknesses / Risks */
+  const strengths  = data.strengths   || data.strongPoints || [];
+  const weaknesses = data.weaknesses  || [];
+  const risks      = data.riskFactors || [];
+
+  const listHTML = (arr, cls) => arr.length
+    ? `<ul class="sp-list ${cls}">${arr.map(i => `<li>${i}</li>`).join('')}</ul>`
+    : `<p style="color:#555;font-size:13px">None recorded</p>`;
+
+  return `
+    <div class="sp-header">
+      <div class="sp-header-left">
+        <h3 id="sp-title">${data.name || 'Candidate'} — Score Report</h3>
+        <p>${data.role || ''} · Applied ${data.appliedAt ? new Date(data.appliedAt).toLocaleDateString() : 'N/A'}
+           <span class="sp-ai-badge ${isAI ? 'ai' : 'fb'}">${isAI ? '🤖 AI Scored' : '⚙️ Fallback'}</span>
+        </p>
+      </div>
+      <button class="sp-close" id="spClose" aria-label="Close score panel">✕</button>
+    </div>
+
+    <div class="sp-body">
+
+      <!-- Hero metrics -->
+      <div class="sp-hero">
+        <div class="sp-metric">
+          <div class="sp-m-val" style="color:${circColor(score)}">${score}</div>
+          <div class="sp-m-lbl">Final Score</div>
+        </div>
+        <div class="sp-metric">
+          <div class="sp-m-val" style="color:${circColor(sem)}">${sem}</div>
+          <div class="sp-m-lbl">Semantic</div>
+        </div>
+        <div class="sp-metric">
+          <div class="sp-m-val" style="color:${circColor(kw)}">${kw}</div>
+          <div class="sp-m-lbl">Keyword</div>
+        </div>
+        <div class="sp-metric">
+          <div class="sp-m-val" style="color:${circColor(dim)}">${dim}</div>
+          <div class="sp-m-lbl">Dimension</div>
+        </div>
+      </div>
+
+      <!-- Recommendation + tags -->
+      <div class="sp-section">
+        <div class="sp-section-title">Recommendation &amp; Status</div>
+        <div class="sp-tags">
+          <span class="sp-rec ${rec === 'ACCEPT' ? 'accept' : 'reject'}">
+            ${rec === 'ACCEPT' ? '✓ ACCEPT' : '✗ REJECT'}
+          </span>
+          ${data.hiringConfidence ? `<span class="sp-tag ${confClass(data.hiringConfidence)}">Confidence: ${data.hiringConfidence}</span>` : ''}
+          ${data.interviewRound   ? `<span class="sp-tag neutral">${data.interviewRound}</span>`              : ''}
+          ${data.yearsOfExperience != null ? `<span class="sp-tag neutral">${data.yearsOfExperience} yr exp</span>` : ''}
+        </div>
+      </div>
+
+      <!-- AI Summary -->
+      ${(data.scoreSummary) ? `
+      <div class="sp-section">
+        <div class="sp-section-title">AI Summary</div>
+        <div class="sp-summary">${data.scoreSummary}</div>
+      </div>` : ''}
+
+      <!-- Dimensions -->
+      <div class="sp-section">
+        <div class="sp-section-title">Dimension Scores (20 Dimensions)</div>
+        <div class="dim-grid">${dimHTML}</div>
+      </div>
+
+      <!-- Keywords -->
+      <div class="sp-section">
+        <div class="sp-section-title">Matched Keywords (${matched.length})</div>
+        <div class="kw-group">${matchedHTML}</div>
+      </div>
+
+      <div class="sp-section">
+        <div class="sp-section-title">Missing Keywords (${missing.length})</div>
+        <div class="kw-group">${missingHTML}</div>
+      </div>
+
+      <!-- Strengths -->
+      <div class="sp-section">
+        <div class="sp-section-title">Strengths</div>
+        ${listHTML(strengths, 'strengths')}
+      </div>
+
+      <!-- Weaknesses -->
+      <div class="sp-section">
+        <div class="sp-section-title">Weaknesses</div>
+        ${listHTML(weaknesses, 'weaknesses')}
+      </div>
+
+      <!-- Risk Factors -->
+      ${risks.length ? `
+      <div class="sp-section">
+        <div class="sp-section-title">Risk Factors</div>
+        ${listHTML(risks, 'risks')}
+      </div>` : ''}
+
+    </div>`;
+}
+
+async function openScoreModal(candidateId, candidateName) {
+  const modal = document.getElementById('scoreModal');
+  const panel = document.getElementById('scorePanel');
+
+  panel.innerHTML = `
+    <div class="sp-loading">
+      <div class="sp-spinner"></div>
+      Loading score for ${candidateName || 'candidate'}…
+    </div>`;
+
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  try {
+    const token = localStorage.getItem('hr_auth_token') || localStorage.getItem('hr_token');
+    const res = await fetch(`${API}/candidates/${candidateId}/score`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    panel.innerHTML = renderScoreModal(data);
+
+    /* Animate dimension bars */
+    requestAnimationFrame(() => {
+      panel.querySelectorAll('.dim-bar-fill').forEach(bar => {
+        const target = bar.style.width;
+        bar.style.width = '0%';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => { bar.style.width = target; });
+        });
+      });
+    });
+
+  } catch (err) {
+    panel.innerHTML = `
+      <div class="sp-header" style="border-bottom:1px solid #1a1a2e;padding:24px 28px 20px;display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="color:#fff">Score Report</h3>
+        <button class="sp-close" id="spClose">✕</button>
+      </div>
+      <div class="sp-error">
+        <p style="font-size:24px;margin-bottom:12px">⚠️</p>
+        <p>Failed to load score data.</p>
+        <p style="font-size:13px;color:#666;margin-top:8px">${err.message}</p>
+      </div>`;
+  }
+
+  /* Bind close button (may be newly rendered) */
+  panel.querySelector('#spClose')?.addEventListener('click', closeScoreModal);
+}
+
+function closeScoreModal() {
+  document.getElementById('scoreModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* Close on backdrop click */
+document.getElementById('scoreModal').addEventListener('click', function(e) {
+  if (e.target === this) closeScoreModal();
+});
+
+/* Close on Escape */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeScoreModal();
+});
+
+/* ─────────────────────────────────────────────
+   MAIN LOAD (unchanged logic, Actions column added)
+   ───────────────────────────────────────────── */
+async function load() {
+  try {
+    const token = localStorage.getItem('hr_auth_token') || localStorage.getItem('hr_token');
+    if (!token) {
+      alert('Please login first');
+      window.location.href = 'index.html';
+      return;
+    }
+
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+    const [dashRes, candRes] = await Promise.all([
+      fetch(`${API}/dashboard`, { headers }),
+      fetch(`${API}/candidates`, { headers })
+    ]);
+
+    if (dashRes.status === 401 || candRes.status === 401) {
+      alert('Session expired. Please login again.');
+      localStorage.removeItem('hr_token');
+      window.location.href = 'index.html';
+      return;
+    }
+
+    if (!dashRes.ok || !candRes.ok) throw new Error('Failed to fetch dashboard data');
+
+    const dash  = await dashRes.json();
+    const cands = await candRes.json();
+
+    document.getElementById('sTotal').textContent  = dash.total       || 0;
+    document.getElementById('sShort').textContent  = dash.shortlisted || 0;
+    document.getElementById('sReject').textContent = dash.rejected    || 0;
+    document.getElementById('sExam').textContent   = dash.examDone    || 0;
+    document.getElementById('sPass').textContent   = dash.examPassed  || 0;
+
+    if (!cands.length) {
+      document.getElementById('tbody').innerHTML = `
+        <tr>
+          <td colspan="9" style="padding:40px;text-align:center;color:#555;font-size:16px;">
+            No candidates found
+          </td>
+        </tr>`;
+      return;
+    }
+
+    document.getElementById('tbody').innerHTML = cands.map((c, i) => {
+      const score = c.score || 0;
+      const circHtml = buildCircle(score, false);
+      const scoreBadgeHtml = `<span class="score ${score >= 70 ? 'high' : score >= 50 ? 'mid' : 'low'}" style="margin-left:8px">${score}</span>`;
+
+      const resumeHtml = c.resumeFile
+        ? `<a class="btn-resume" href="${API.replace('/api', '')}${c.resumeFile}" target="_blank" rel="noopener noreferrer">📄 View Resume</a>`
+        : `<span class="no-resume">No Resume</span>`;
+
+      const scoreHtml = c._id
+        ? `<button class="btn-score" onclick="openScoreModal('${c._id}','${(c.name||'').replace(/'/g,"\\'")}')">📊 View Score</button>`
+        : '';
+
+      return `
+        <tr>
+          <td class="cell-num">${i + 1}</td>
+          <td class="cell-name">${c.name || '—'}</td>
+          <td class="cell-email">${c.email || '—'}</td>
+          <td class="cell-role">${c.role || '—'}</td>
+          <td>
+            <div class="circ-wrap">
+              ${circHtml}
+              ${scoreBadgeHtml}
+            </div>
+          </td>
+          <td><span class="badge ${c.status}">${c.status || '—'}</span></td>
+          <td>${c.examScore != null ? `<span class="score ${c.examScore >= 65 ? 'high' : 'low'}">${c.examScore}%</span>` : '—'}</td>
+          <td>${c.examCompleted ? `<span class="badge ${c.examPassed ? 'pass' : 'fail'}">${c.examPassed ? 'Pass' : 'Fail'}</span>` : '—'}</td>
+          <td style="display:flex;align-items:center;gap:0;">${resumeHtml}${scoreHtml}</td>
+        </tr>`;
+    }).join('');
+
+    animateCircles();
+
+  } catch (err) {
+    console.error('Dashboard Error:', err);
+    document.getElementById('sTotal').textContent = 'Error';
+    document.getElementById('tbody').innerHTML = `
+      <tr>
+        <td colspan="9" style="padding:40px;text-align:center;color:#ff4d6d;font-size:16px;">
+          Failed to load dashboard data
+        </td>
+      </tr>`;
+  }
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

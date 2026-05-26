@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HR — Upload Resumes</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: Arial, sans-serif; background:#0d0d1a; color:#fff; min-height:100vh; }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0d0d1a;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-overlay.hidden { display: none; }
+
+    .login-card {
+      background: rgba(17, 17, 34, 0.95);
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      border-radius: 18px;
+      padding: 44px 40px 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow:
+        0 0 0 1px rgba(0, 229, 255, 0.05),
+        0 24px 80px rgba(0, 0, 0, 0.7),
+        0 0 60px rgba(0, 229, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00e5ff, #7B61FF, transparent);
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .login-logo-icon {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(123,97,255,0.12));
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      margin: 0 auto 16px;
+    }
+    .login-title {
+      font-size: 22px;
+      font-weight: bold;
+      color: #fff;
+      letter-spacing: -0.3px;
+    }
+    .login-subtitle {
+      font-size: 13px;
+      color: #556;
+      margin-top: 5px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .login-field { margin-bottom: 16px; }
+    .login-field label {
+      display: block;
+      font-size: 11px;
+      color: #667;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .login-input {
+      width: 100%;
+      padding: 13px 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+      font-family: inherit;
+    }
+    .login-input:focus {
+      border-color: rgba(0, 229, 255, 0.5);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.07);
+      background: rgba(0, 229, 255, 0.03);
+    }
+    .login-input::placeholder { color: #445; }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: #00e5ff;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: box-shadow 0.2s, opacity 0.2s, transform 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .login-btn:hover:not(:disabled) {
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.45);
+      transform: translateY(-1px);
+    }
+    .login-btn:active:not(:disabled) { transform: translateY(0); }
+    .login-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .login-error {
+      margin-top: 14px;
+      padding: 11px 14px;
+      background: rgba(255, 77, 109, 0.08);
+      border: 1px solid rgba(255, 77, 109, 0.22);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #ff4d6d;
+      display: none;
+      line-height: 1.5;
+    }
+    .login-error.visible { display: block; }
+
+    .login-spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(0, 0, 0, 0.25);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .login-footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 11px;
+      color: #334;
+      letter-spacing: 0.3px;
+    }
+
+    .login-session-msg {
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: rgba(255, 190, 11, 0.07);
+      border: 1px solid rgba(255, 190, 11, 0.18);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #ffbe0b;
+      display: none;
+    }
+    .login-session-msg.visible { display: block; }
+
+    .nav-user-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #loggedInUser {
+      font-size: 13px;
+      color: #888;
+      padding: 6px 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    #loggedInUser span { color: #00e5ff; font-weight: bold; }
+    #logoutBtn {
+      padding: 7px 16px;
+      background: transparent;
+      color: #ff4d6d;
+      border: 1px solid rgba(255, 77, 109, 0.3);
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    #logoutBtn:hover { background: rgba(255, 77, 109, 0.1); border-color: #ff4d6d; }
+
+    nav {
+      background:#111122; padding:16px 32px;
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.1);
+    }
+    nav h1 { color:#00e5ff; font-size:22px; }
+    nav a {
+      color:#aaa; text-decoration:none; margin-left:20px;
+      padding:8px 16px; border-radius:6px; border:1px solid #333;
+    }
+    nav a:hover { color:#00e5ff; border-color:#00e5ff; }
+
+    .container { max-width:1100px; margin:40px auto; padding:0 20px; }
+
+    h2 { font-size:30px; margin-bottom:8px; }
+    h2 span { color:#00e5ff; }
+    .sub { color:#888; margin-bottom:32px; }
+
+    .card {
+      background:#111122; border:1px solid rgba(255,255,255,0.08);
+      border-radius:12px; padding:28px; margin-bottom:20px;
+    }
+    label {
+      display:block; font-size:13px; color:#888; margin-bottom:8px;
+      font-weight:bold; text-transform:uppercase; letter-spacing:1px;
+    }
+    select, input[type=range] {
+      width:100%; padding:12px 16px;
+      background:#1a1a2e; border:1px solid #333; border-radius:8px;
+      color:#fff; font-size:15px; outline:none;
+    }
+    select:focus { border-color:#00e5ff; }
+
+    .drop-zone {
+      border:2px dashed #333; border-radius:12px;
+      padding:60px; text-align:center; cursor:pointer;
+      transition:all 0.3s; position:relative;
+    }
+    .drop-zone:hover, .drop-zone.over { border-color:#00e5ff; background:rgba(0,229,255,0.05); }
+    .drop-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .drop-zone .icon { font-size:48px; margin-bottom:12px; }
+    .drop-zone p { color:#888; }
+
+    .file-type-badges { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+    .ft-badge { padding:3px 10px; border-radius:4px; font-size:11px; font-weight:bold; letter-spacing:.5px; text-transform:uppercase; }
+    .ft-pdf  { background:rgba(255,77,109,0.12); color:#ff4d6d; border:1px solid rgba(255,77,109,0.2); }
+    .ft-docx { background:rgba(0,229,255,0.10);  color:#00e5ff; border:1px solid rgba(0,229,255,0.2); }
+    .ft-doc  { background:rgba(255,255,0,0.10);  color:#ff9900; border:1px solid rgba(255,255,0,0.2); }
+    .ft-zip  { background:rgba(0,128,0,0.10);    color:#00bb00; border:1px solid rgba(0,128,0,0.2); }
+
+    .file-info { margin-top:12px; color:#00e5ff; font-size:14px; display:none; }
+    .file-breakdown { display:none; margin-top:10px; gap:8px; flex-wrap:wrap; }
+    .fb-chip { padding:4px 12px; border-radius:6px; font-size:12px; font-weight:bold; }
+    .fb-pdf  { background:rgba(255,77,109,0.1); color:#ff4d6d; border:1px solid rgba(255,77,109,0.15); }
+    .fb-docx { background:rgba(0,229,255,0.08); color:#00e5ff; border:1px solid rgba(0,229,255,0.15); }
+    .fb-doc  { background:rgba(255,255,0,0.08); color:#ff9900; border:1px solid rgba(255,255,0,0.15); }
+    .fb-zip  { background:rgba(0,128,0,0.08);   color:#00bb00; border:1px solid rgba(0,128,0,0.15); }
+
+    .btn {
+      padding:14px 32px; background:#00e5ff; color:#000;
+      border:none; border-radius:8px; font-size:16px; font-weight:bold;
+      cursor:pointer; transition:all 0.2s; margin-top:16px;
+    }
+    .btn:hover { box-shadow:0 0 20px rgba(0,229,255,0.4); }
+    .btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+    /* ── Progress section ── */
+    .progress { margin-top:20px; display:none; }
+
+    .progress-circular-wrap {
+      display: none;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 14px;
+    }
+    .progress-circular-wrap.visible { display: flex; }
+
+    .circular-progress {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      flex-shrink: 0;
+    }
+    .circular-progress svg {
+      width: 80px;
+      height: 80px;
+      transform: rotate(-90deg);
+    }
+    .circular-progress .cp-track {
+      fill: none;
+      stroke: #1a1a2e;
+      stroke-width: 6;
+    }
+    .circular-progress .cp-fill {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 163.36;
+      stroke-dashoffset: 163.36;
+    }
+    .circular-progress .cp-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      letter-spacing: -0.5px;
+      pointer-events: none;
+    }
+
+    .progress-info-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-left: 20px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .progress-bar { height:10px; background:#1a1a2e; border-radius:100px; overflow:hidden; margin-top:6px; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#00e5ff,#7B61FF); border-radius:100px; transition:width 0.3s; }
+
+    .progress-text {
+      display:flex;
+      justify-content:space-between;
+      font-size: 17px;
+      font-weight: 600;
+      color: #ccc;
+    }
+
+    .progress-file {
+      font-size: 14px;
+      color: #777;
+      margin-top: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .results { display:none; margin-top:28px; }
+
+    .threshold-live-card {
+      background:#111122; border:1px solid rgba(0,229,255,0.15);
+      border-radius:12px; padding:24px 28px; margin-bottom:24px;
+    }
+    .threshold-live-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+    .threshold-live-title { font-size:13px; color:#888; font-weight:bold; text-transform:uppercase; letter-spacing:1px; }
+    .threshold-live-value { font-size:28px; font-weight:bold; color:#00e5ff; transition:color 0.2s; }
+    .threshold-live-badges { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .tl-badge { padding:5px 14px; border-radius:100px; font-size:13px; font-weight:bold; }
+    .tl-accept { background:rgba(0,255,136,0.1); color:#00ff88; border:1px solid rgba(0,255,136,0.2); }
+    .tl-reject { background:rgba(255,77,109,0.1); color:#ff4d6d; border:1px solid rgba(255,77,109,0.2); }
+
+    .gradient-slider {
+      -webkit-appearance:none; appearance:none;
+      width:100%; height:8px; border-radius:100px;
+      background:linear-gradient(90deg,#ff4d6d 0%,#ffbe0b 35%,#00ff88 70%);
+      outline:none; margin:10px 0 6px; cursor:pointer; border:none; padding:0;
+    }
+    .gradient-slider::-webkit-slider-thumb {
+      -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+      background:#00e5ff; border:3px solid #0d0d1a;
+      box-shadow:0 0 10px rgba(0,229,255,0.75); cursor:pointer; transition:box-shadow 0.2s;
+    }
+    .gradient-slider::-webkit-slider-thumb:hover { box-shadow:0 0 16px rgba(0,229,255,1); }
+    .gradient-slider::-moz-range-thumb {
+      width:20px; height:20px; border-radius:50%; background:#00e5ff;
+      border:3px solid #0d0d1a; box-shadow:0 0 10px rgba(0,229,255,0.75); cursor:pointer;
+    }
+    .gradient-slider::-moz-range-track { background:transparent; }
+
+    .thresh-reloading { font-size:11px; color:#7B61FF; display:none; align-items:center; gap:6px; }
+    .thresh-reloading.active { display:flex; }
+    .spin { width:10px; height:10px; border:2px solid rgba(123,97,255,0.3); border-top-color:#7B61FF; border-radius:50%; animation:spin 0.6s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    .result-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:28px; }
+    .result-box { background:#1a1a2e; border-radius:10px; padding:20px; text-align:center; border:1px solid rgba(255,255,255,0.06); transition:all 0.3s; }
+    .result-box .num { font-size:40px; font-weight:bold; transition:all 0.3s; }
+    .result-box .lbl { color:#888; font-size:13px; margin-top:4px; }
+
+    .info-banner { border-radius:10px; padding:14px 18px; margin-bottom:16px; font-size:13px; display:none; }
+    .error-banner { background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2); color:#ff4d6d; }
+    .dup-banner   { background:rgba(255,190,11,0.07); border:1px solid rgba(255,190,11,0.2); color:#ffbe0b; }
+    .info-banner ul { margin:8px 0 0 18px; }
+    .info-banner li { margin-top:4px; line-height:1.5; }
+
+    .formula-card {
+      background:#0d0d1a; border:1px solid rgba(0,229,255,0.15);
+      border-radius:12px; padding:20px 24px; margin-bottom:24px;
+    }
+    .formula-title { font-size:12px; color:#00e5ff; font-weight:bold; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:12px; }
+    .formula-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .formula-pill { padding:6px 14px; border-radius:6px; font-size:13px; font-weight:bold; }
+    .fp-semantic { background:rgba(0,229,255,0.1);  color:#00e5ff;  border:1px solid rgba(0,229,255,0.2); }
+    .fp-keyword  { background:rgba(123,97,255,0.1); color:#7B61FF;  border:1px solid rgba(123,97,255,0.2); }
+    .fp-dim      { background:rgba(0,255,136,0.1);  color:#00ff88;  border:1px solid rgba(0,255,136,0.2); }
+    .fp-op       { color:#555; font-size:16px; font-weight:bold; }
+
+    .candidates-list { display:flex; flex-direction:column; gap:20px; }
+
+    .candidate-card {
+      background:#111122; border:1px solid rgba(255,255,255,0.07);
+      border-radius:14px; overflow:hidden; transition:border-color 0.25s, border-left-color 0.25s;
+    }
+    .candidate-card:hover { border-color:rgba(0,229,255,0.25); }
+    .candidate-card.accepted { border-left:4px solid #00ff88; }
+    .candidate-card.rejected { border-left:4px solid #ff4d6d; }
+    .candidate-card.duplicate-card { border-left:4px solid #ffbe0b; opacity:0.85; }
+    .candidate-card.flip-accept { animation:flashAccept 0.4s ease; }
+    .candidate-card.flip-reject { animation:flashReject 0.4s ease; }
+    @keyframes flashAccept { 0%,100%{} 50%{background:rgba(0,255,136,0.07);} }
+    @keyframes flashReject { 0%,100%{} 50%{background:rgba(255,77,109,0.07);} }
+
+    .cc-header {
+      padding:18px 22px; display:flex; align-items:center;
+      justify-content:space-between; gap:16px; flex-wrap:wrap;
+      cursor:pointer; user-select:none;
+    }
+    .cc-left { display:flex; align-items:center; gap:16px; }
+    .cc-avatar {
+      width:44px; height:44px; border-radius:50%;
+      background:linear-gradient(135deg,#00e5ff22,#7B61FF22);
+      border:2px solid rgba(0,229,255,0.2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; flex-shrink:0;
+    }
+    .cc-name { font-size:15px; font-weight:bold; margin-bottom:2px; }
+    .cc-email { font-size:12px; color:#666; margin-bottom:4px; }
+
+    /* ── Applied Role badge ── */
+    .cc-role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: rgba(123,97,255,0.10);
+      border: 1px solid rgba(123,97,255,0.22);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #a78bfa;
+      letter-spacing: 0.2px;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cc-role-badge-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: #7B61FF;
+      flex-shrink: 0;
+    }
+
+    /* ── cc-right: clean horizontal alignment ── */
+.cc-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+    /* Score + threshold label stacked, centered */
+.cc-score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  width: 64px;
+}
+
+    /* Badge + confidence column, stacked */
+.cc-decision-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  flex-shrink: 0;
+  width: 140px;
+}
+
+    .score-circle {
+      width:56px; height:56px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      flex-direction:column; border:3px solid; flex-shrink:0;
+      transition:border-color 0.25s, color 0.25s;
+    }
+    .score-circle .sc-num { font-size:16px; font-weight:bold; line-height:1; }
+    .score-circle .sc-lbl { font-size:8px; color:#aaa; margin-top:1px; }
+
+.score-vs-threshold {
+  font-size: 10px;
+  color: #555;
+  white-space: nowrap;
+  text-align: center;
+  width: 64px;
+}    .score-above { color:#00ff88; }
+    .score-below { color:#ff4d6d; }
+
+.decision {
+  padding: 5px 8px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+  white-space: nowrap;
+  display: inline-block;
+  width: 94px;
+  text-align: center;
+  box-sizing: border-box;
+}
+    .decision.ACCEPT    { background:rgba(0,255,136,0.12); color:#00ff88; border:1px solid rgba(0,255,136,0.25); }
+    .decision.REJECT    { background:rgba(255,77,109,0.12); color:#ff4d6d; border:1px solid rgba(255,77,109,0.25); }
+    .decision.DUPLICATE { background:rgba(255,190,11,0.12); color:#ffbe0b; border:1px solid rgba(255,190,11,0.25); }
+
+.confidence {
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+  display: inline-block;
+  width: 120px;
+  text-align: center;
+  box-sizing: border-box;
+}   .confidence.High   { background:rgba(0,255,136,0.1);  color:#00ff88; }
+    .confidence.Medium { background:rgba(255,190,11,0.1); color:#ffbe0b; }
+    .confidence.Low    { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+
+    /* ── Feature 1: View Resume button ── */
+.btn-view-resume {
+  padding: 5px 13px;
+  background: rgba(0,229,255,0.08);
+  border: 1px solid rgba(0,229,255,0.25);
+  border-radius: 6px;
+  color: #00e5ff;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  width: 108px;
+  box-sizing: border-box;
+}
+    .btn-view-resume:hover {
+      background:rgba(0,229,255,0.16);
+      border-color:#00e5ff;
+      box-shadow:0 0 10px rgba(0,229,255,0.2);
+    }
+
+.expand-btn {
+  color: #555;
+  font-size: 18px;
+  transition: transform 0.3s;
+  flex-shrink: 0;
+  width: 24px;
+  text-align: center;
+}    .cc-header.open .expand-btn { transform:rotate(180deg); }
+
+    .score-pills { display:flex; gap:8px; margin:0 22px 14px; flex-wrap:wrap; }
+    .sp { padding:5px 12px; border-radius:6px; font-size:11px; font-weight:bold; display:flex; align-items:center; gap:5px; }
+    .sp-label { color:#666; font-size:10px; text-transform:uppercase; letter-spacing:.5px; }
+    .sp-val { font-weight:bold; }
+
+    .cc-detail { display:none; padding:0 22px 22px; }
+    .cc-detail.open { display:block; }
+
+    .detail-cols { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+    @media(max-width:800px) { .detail-cols { grid-template-columns:1fr; } .result-grid { grid-template-columns:repeat(3,1fr); } }
+
+    .detail-box { background:#0d0d1a; border-radius:10px; padding:16px; border:1px solid rgba(255,255,255,0.05); }
+    .detail-box-title { font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1.5px; font-weight:bold; margin-bottom:10px; }
+
+    .dim-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .dim-table th { text-align:left; padding:6px 8px; color:#555; font-size:10px; text-transform:uppercase; letter-spacing:.8px; border-bottom:1px solid #1a1a2e; }
+    .dim-table td { padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.03); }
+    .dim-table tr:last-child td { border-bottom:none; }
+    .dim-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+    .mini-bar-wrap { width:80px; height:5px; background:#1a1a2e; border-radius:100px; overflow:hidden; display:inline-block; vertical-align:middle; margin-left:6px; }
+    .mini-bar { height:100%; border-radius:100px; }
+
+    .curve-badge { padding:2px 6px; border-radius:4px; font-size:9px; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; }
+    .cb-sigmoid { background:rgba(0,229,255,0.1);  color:#00e5ff; }
+    .cb-scurve  { background:rgba(123,97,255,0.1); color:#7B61FF; }
+    .cb-tanh    { background:rgba(255,190,11,0.1); color:#ffbe0b; }
+    .cb-relu    { background:rgba(0,255,136,0.1);  color:#00ff88; }
+
+    .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .tag { padding:3px 9px; border-radius:4px; font-size:11px; }
+    .tag-match    { background:rgba(0,255,136,0.08);  color:#00ff88; border:1px solid rgba(0,255,136,0.15); }
+    .tag-miss     { background:rgba(255,77,109,0.08); color:#ff4d6d; border:1px solid rgba(255,77,109,0.15); }
+    .tag-strength { background:rgba(0,229,255,0.08);  color:#00e5ff; border:1px solid rgba(0,229,255,0.15); }
+    .tag-risk     { background:rgba(255,190,11,0.08); color:#ffbe0b; border:1px solid rgba(255,190,11,0.15); }
+    .tag-weak     { background:rgba(255,77,109,0.08); color:#ff7a7a; border:1px solid rgba(255,77,109,0.1); }
+
+    .interview-badge {
+      display:inline-block; padding:5px 14px; border-radius:6px; font-size:12px; font-weight:bold;
+      background:rgba(123,97,255,0.12); color:#7B61FF; border:1px solid rgba(123,97,255,0.2);
+    }
+    .summary-text { font-size:13px; color:#888; line-height:1.6; font-style:italic; }
+
+    .role-select-row { display:flex; gap:10px; align-items:center; }
+    .role-select-row select { flex:1; }
+
+    .btn-create-role {
+      padding:11px 20px; background:transparent;
+      color:#00e5ff; border:1px solid rgba(0,229,255,0.35);
+      border-radius:8px; font-size:14px; font-weight:bold;
+      cursor:pointer; white-space:nowrap; transition:all 0.2s; flex-shrink:0;
+    }
+    .btn-create-role:hover { background:rgba(0,229,255,0.08); border-color:#00e5ff; box-shadow:0 0 14px rgba(0,229,255,0.2); }
+
+    .role-meta-preview {
+      display:none; margin-top:12px; padding:12px 16px;
+      background:#0d0d1a; border-radius:8px;
+      border:1px solid rgba(0,229,255,0.1); font-size:13px; color:#888;
+    }
+    .rmp-kw { display:inline-block; margin:2px; padding:1px 7px; background:rgba(0,229,255,0.07); color:#00e5ff; border-radius:3px; font-size:11px; border:1px solid rgba(0,229,255,0.12); }
+    .btn-delete-role { padding:5px 12px; background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2); color:#ff4d6d; border-radius:6px; font-size:12px; cursor:pointer; transition:all 0.2s; }
+    .btn-delete-role:hover { background:rgba(255,77,109,0.18); }
+
+    /* ── Edit role button ── */
+    .btn-edit-role {
+      padding:5px 12px;
+      background:rgba(123,97,255,0.08);
+      border:1px solid rgba(123,97,255,0.25);
+      color:#7B61FF;
+      border-radius:6px;
+      font-size:12px;
+      cursor:pointer;
+      transition:all 0.2s;
+    }
+    .btn-edit-role:hover { background:rgba(123,97,255,0.18); border-color:#7B61FF; }
+
+    /* ── Toast notification ── */
+    #roleToast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 9000;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s;
+      max-width: 340px;
+    }
+    #roleToast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #roleToast.toast-success {
+      background: rgba(0,255,136,0.12);
+      border: 1px solid rgba(0,255,136,0.3);
+      color: #00ff88;
+    }
+    #roleToast.toast-error {
+      background: rgba(255,77,109,0.12);
+      border: 1px solid rgba(255,77,109,0.3);
+      color: #ff4d6d;
+    }
+
+    .cr-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:2000; align-items:center; justify-content:center; padding:20px; }
+    .cr-overlay.open { display:flex; }
+    .cr-modal { background:#111122; border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:32px; width:640px; max-width:100%; max-height:90vh; overflow-y:auto; display:flex; flex-direction:column; gap:20px; box-shadow:0 24px 80px rgba(0,0,0,0.6); }
+    .cr-modal::-webkit-scrollbar { width:4px; }
+    .cr-modal::-webkit-scrollbar-track { background:#0d0d1a; }
+    .cr-modal::-webkit-scrollbar-thumb { background:#333; border-radius:2px; }
+    .cr-header { display:flex; align-items:center; justify-content:space-between; }
+    .cr-header h3 { font-size:18px; margin:0; }
+    .cr-close { background:none; border:none; color:#555; font-size:22px; cursor:pointer; padding:4px 8px; }
+    .cr-close:hover { color:#fff; }
+    .cr-field { display:flex; flex-direction:column; gap:6px; }
+    .cr-field label { font-size:11px; color:#888; font-weight:bold; text-transform:uppercase; letter-spacing:1px; }
+    .cr-field input, .cr-field textarea { background:#1a1a2e; border:1px solid #333; border-radius:8px; color:#fff; font-size:14px; padding:11px 14px; outline:none; font-family:inherit; resize:vertical; transition:border-color 0.3s, box-shadow 0.3s; }
+    .cr-field input:focus, .cr-field textarea:focus { border-color:#00e5ff; }
+    .cr-field textarea { min-height:60px; }
+    .cr-hint { font-size:11px; color:#555; line-height:1.5; margin-top:2px; }
+    .cr-hint b { color:#888; }
+    .cr-kw-preview { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; min-height:24px; }
+    .cr-kw-pill { padding:3px 10px; border-radius:4px; font-size:11px; font-weight:bold; background:rgba(0,229,255,0.08); color:#00e5ff; border:1px solid rgba(0,229,255,0.15); }
+    .cr-kw-warn { font-size:11px; color:#ff4d6d; }
+    .cr-error   { padding:10px 14px; background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2); border-radius:8px; font-size:13px; color:#ff4d6d; display:none; }
+    .cr-success { padding:10px 14px; background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.2); border-radius:8px; font-size:13px; color:#00ff88; display:none; }
+    .cr-actions { display:flex; gap:12px; justify-content:flex-end; }
+    .cr-cancel { padding:11px 22px; background:transparent; color:#aaa; border:1px solid #333; border-radius:8px; font-size:14px; cursor:pointer; transition:all 0.2s; }
+    .cr-cancel:hover { border-color:#aaa; color:#fff; }
+    .cr-submit { padding:11px 28px; background:#00e5ff; color:#000; border:none; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; transition:all 0.2s; }
+    .cr-submit:hover { box-shadow:0 0 16px rgba(0,229,255,0.4); }
+    .cr-submit:disabled { opacity:0.4; cursor:not-allowed; }
+
+    /* Edit mode — submit button gets a purple tint */
+    .cr-submit.edit-mode { background: linear-gradient(135deg,#7B61FF,#a78bfa); color:#fff; }
+    .cr-submit.edit-mode:hover { box-shadow:0 0 16px rgba(123,97,255,0.5); }
+
+    .cr-ai-bar {
+      display:none; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:8px;
+      background:rgba(0,229,255,0.05); border:1px solid rgba(0,229,255,0.12);
+      font-size:12px; color:#00e5ff; margin-top:4px;
+    }
+    .cr-ai-bar.active { display:flex; }
+    .cr-ai-spin {
+      width:12px; height:12px; border-radius:50%;
+      border:2px solid rgba(0,229,255,0.25); border-top-color:#00e5ff;
+      animation:spin 0.65s linear infinite; flex-shrink:0;
+    }
+    .cr-ai-badge {
+      padding:2px 8px; border-radius:4px; font-size:10px; font-weight:bold;
+      text-transform:uppercase; letter-spacing:.6px;
+      margin-left:auto; flex-shrink:0; display:none;
+    }
+    .cr-ai-badge.cache    { background:rgba(123,97,255,0.12); color:#7B61FF; border:1px solid rgba(123,97,255,0.2); }
+    .cr-ai-badge.fallback { background:rgba(255,190,11,0.10); color:#ffbe0b; border:1px solid rgba(255,190,11,0.2); }
+    .cr-ai-badge.live     { background:rgba(0,229,255,0.10);  color:#00e5ff; border:1px solid rgba(0,229,255,0.2); }
+    .cr-ai-warn {
+      display:none; padding:8px 12px; border-radius:8px; font-size:12px;
+      background:rgba(255,190,11,0.07); border:1px solid rgba(255,190,11,0.2);
+      color:#ffbe0b; margin-top:4px;
+    }
+    .cr-ai-warn.active { display:block; }
+
+    .cr-sugg-box {
+      display: none;
+      margin-top: 6px;
+      background: #0d0d1a;
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      border-radius: 10px;
+      padding: 11px 14px 10px;
+      animation: suggFadeIn 0.2s ease;
+    }
+    @keyframes suggFadeIn {
+      from { opacity:0; transform:translateY(-4px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .cr-sugg-box.visible { display:block; }
+
+    .cr-sugg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .cr-sugg-label {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #00e5ff;
+      opacity: 0.75;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cr-sugg-label::before { content:'✦'; font-size:8px; }
+    .cr-sugg-dismiss {
+      font-size: 10px;
+      color: #444;
+      cursor: pointer;
+      transition: color 0.15s;
+      user-select: none;
+      padding: 2px 4px;
+    }
+    .cr-sugg-dismiss:hover { color:#888; }
+
+    .cr-sugg-loading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #555;
+      padding: 2px 0 4px;
+    }
+    .cr-sugg-spin {
+      width:10px; height:10px; flex-shrink:0;
+      border:2px solid rgba(0,229,255,0.2); border-top-color:#00e5ff;
+      border-radius:50%; animation:spin 0.65s linear infinite;
+    }
+
+    .cr-sugg-chips { display:flex; flex-wrap:wrap; gap:6px; }
+
+    .cr-sugg-chip {
+      padding: 4px 11px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: bold;
+      background: rgba(0,229,255,0.07);
+      color: #00e5ff;
+      border: 1px solid rgba(0,229,255,0.18);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+    }
+    .cr-sugg-chip:hover {
+      background: rgba(0,229,255,0.16);
+      border-color: rgba(0,229,255,0.45);
+      box-shadow: 0 0 10px rgba(0,229,255,0.2);
+      transform: translateY(-1px);
+    }
+    .cr-sugg-chip:active { transform:scale(0.96); }
+    .cr-sugg-chip.added {
+      background: rgba(0,255,136,0.09);
+      color: #00ff88;
+      border-color: rgba(0,255,136,0.28);
+      pointer-events: none;
+    }
+    .cr-sugg-chip.added::after { content:' ✓'; font-size:10px; }
+    @keyframes chipPop {
+      0%   { box-shadow:0 0 0   rgba(0,229,255,0); }
+      40%  { box-shadow:0 0 14px rgba(0,229,255,0.55); }
+      100% { box-shadow:0 0 0   rgba(0,229,255,0); }
+    }
+    .cr-sugg-chip.pop { animation:chipPop 0.32s ease; }
+
+    .cr-sugg-cards { display:flex; flex-direction:column; gap:6px; }
+
+    .cr-sugg-card {
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #aaa;
+      background: rgba(123,97,255,0.06);
+      border: 1px solid rgba(123,97,255,0.15);
+      cursor: pointer;
+      line-height: 1.45;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+    }
+    .cr-sugg-card:hover {
+      background: rgba(123,97,255,0.14);
+      border-color: rgba(123,97,255,0.4);
+      color: #ddd;
+      transform: translateX(2px);
+    }
+    .cr-sugg-card:active { transform:scale(0.98); }
+    .cr-sugg-card.added {
+      background: rgba(0,255,136,0.07);
+      border-color: rgba(0,255,136,0.22);
+      color: #00ff88;
+      pointer-events: none;
+    }
+    .cr-sugg-card.added::before { content:'✓ '; }
+
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:#111122; border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:32px; width:620px; max-width:96vw; max-height:85vh; display:flex; flex-direction:column; gap:20px; box-shadow:0 24px 80px rgba(0,0,0,0.6); }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; }
+    .modal-header h3 { font-size:18px; }
+    .modal-close { background:none; border:none; color:#555; font-size:22px; cursor:pointer; padding:4px 8px; }
+    .modal-close:hover { color:#fff; }
+    .email-summary-row { display:flex; gap:12px; flex-wrap:wrap; }
+    .email-stat { flex:1; min-width:100px; background:#0d0d1a; border-radius:10px; padding:14px 16px; text-align:center; border:1px solid rgba(255,255,255,0.06); }
+    .email-stat .es-num { font-size:26px; font-weight:bold; }
+    .email-stat .es-lbl { font-size:11px; color:#666; margin-top:3px; text-transform:uppercase; letter-spacing:.8px; }
+    .email-list { overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:8px; padding-right:4px; max-height:340px; }
+    .email-list::-webkit-scrollbar { width:4px; }
+    .email-list::-webkit-scrollbar-track { background:#0d0d1a; }
+    .email-list::-webkit-scrollbar-thumb { background:#333; border-radius:2px; }
+    .email-row { display:flex; align-items:center; gap:12px; padding:10px 14px; background:#0d0d1a; border-radius:8px; border:1px solid rgba(255,255,255,0.04); font-size:13px; transition:border-color 0.2s; }
+    .email-row.sent    { border-color:rgba(0,255,136,0.15); }
+    .email-row.failed  { border-color:rgba(255,77,109,0.15); }
+    .email-row.pending { border-color:rgba(255,190,11,0.1); }
+    .er-icon  { font-size:16px; flex-shrink:0; width:20px; text-align:center; }
+    .er-name  { font-weight:bold; color:#ddd; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .er-email { color:#555; font-size:11px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .er-type  { padding:2px 8px; border-radius:4px; font-size:10px; font-weight:bold; text-transform:uppercase; letter-spacing:.6px; flex-shrink:0; }
+    .er-type.accept { background:rgba(0,255,136,0.1); color:#00ff88; }
+    .er-type.reject { background:rgba(255,77,109,0.1); color:#ff4d6d; }
+    .er-status { font-size:11px; flex-shrink:0; color:#555; }
+    .er-status.ok   { color:#00ff88; }
+    .er-status.fail { color:#ff4d6d; }
+    .er-status.wait { color:#ffbe0b; }
+    .spinner-inline { width:12px; height:12px; border:2px solid rgba(255,190,11,0.3); border-top-color:#ffbe0b; border-radius:50%; animation:spin 0.6s linear infinite; display:inline-block; vertical-align:middle; }
+    .modal-actions { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
+    .btn-secondary { padding:11px 22px; background:transparent; color:#aaa; border:1px solid #333; border-radius:8px; font-size:14px; cursor:pointer; transition:all 0.2s; }
+    .btn-secondary:hover { border-color:#aaa; color:#fff; }
+    .btn-send-confirm { padding:11px 28px; background:#00e5ff; color:#000; border:none; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; transition:all 0.2s; }
+    .btn-send-confirm:hover { box-shadow:0 0 16px rgba(0,229,255,0.4); }
+    .btn-send-confirm:disabled { opacity:0.4; cursor:not-allowed; }
+
+    .send-emails-bar { display:flex; align-items:center; justify-content:space-between; background:#111122; border:1px solid rgba(0,229,255,0.12); border-radius:12px; padding:18px 24px; margin-bottom:24px; flex-wrap:wrap; gap:14px; }
+    .send-emails-bar-left h3 { font-size:15px; margin-bottom:4px; }
+    .send-emails-bar-left p  { font-size:13px; color:#666; }
+    .btn-open-email { padding:12px 28px; background:linear-gradient(135deg,#00e5ff,#7B61FF); color:#000; border:none; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+    .btn-open-email:hover { box-shadow:0 0 20px rgba(0,229,255,0.35); }
+    .emails-sent-badge { display:none; padding:8px 18px; border-radius:8px; background:rgba(0,255,136,0.1); color:#00ff88; border:1px solid rgba(0,255,136,0.2); font-size:13px; font-weight:bold; }
+  </style>
+</head>
+<body>
+
+<!-- Toast notification -->
+<div id="roleToast"></div>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🔐</div>
+      <div class="login-title">HR Recruitment Portal</div>
+      <div class="login-subtitle">Secure Login Required</div>
+    </div>
+
+    <div class="login-session-msg" id="loginSessionMsg">
+      ⏱ Your session has expired. Please log in again.
+    </div>
+
+    <div class="login-field">
+      <label>Username</label>
+      <input class="login-input" id="loginUsername" type="text" placeholder="Enter username" autocomplete="username" spellcheck="false">
+    </div>
+
+    <div class="login-field">
+      <label>Password</label>
+      <input class="login-input" id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password">
+    </div>
+
+    <button class="login-btn" id="loginBtn" onclick="login()">Sign In</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-footer">Enterprise AI Recruitment System · v3.9</div>
+  </div>
+</div>
+
+<div id="appContainer" style="display:none">
+
+<nav>
+  <h1>HR System</h1>
+  <div style="display:flex;align-items:center;gap:0">
+    <a href="index.html">📤 Upload CVs</a>
+    <a href="dashboard.html">📊 Dashboard</a>
+    <a href="candidates.html">👥 Candidates</a>
+    <div class="nav-user-section" style="margin-left:20px">
+      <span id="loggedInUser"></span>
+      <button id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <h2>Bulk Resume <span>Screening</span></h2>
+  <p class="sub">Upload PDFs, Word docs or ZIP files → Enterprise AI scores across 20 dimensions → Emails sent automatically</p>
+
+  <div class="card">
+    <label>1. Select Job Role</label>
+    <div class="role-select-row">
+      <select id="role">
+        <option value="">-- Loading roles… --</option>
+      </select>
+      <button class="btn-create-role" onclick="openCreateRoleModal()">+ New Role</button>
+    </div>
+    <div class="role-meta-preview" id="roleMetaPreview"></div>
+  </div>
+
+  <div class="card">
+    <label>2. Hiring Threshold (AI Decision Cutoff): <span id="threshVal" style="color:#00e5ff">60 / 100</span></label>
+    <input type="range" id="threshold" min="30" max="90" value="60"
+      oninput="document.getElementById('threshVal').textContent=this.value+' / 100'">
+    <p style="color:#888;font-size:13px;margin-top:10px;">
+      Enterprise AI will recommend <b style="color:#00ff88">ACCEPT</b> for scores ≥ threshold,
+      <b style="color:#ff4d6d">REJECT</b> below.
+      Score = <b>0.45×Semantic + 0.35×Keyword + 0.20×Dimension</b>
+    </p>
+  </div>
+
+  <div class="card">
+    <label>3. Upload Resumes (PDF, Word or ZIP)</label>
+    <div class="drop-zone" id="dropZone"
+      ondragover="event.preventDefault();this.classList.add('over')"
+      ondragleave="this.classList.remove('over')"
+      ondrop="handleDrop(event)">
+      <div class="icon">📄</div>
+      <p>Drag &amp; drop resumes here</p>
+      <p style="font-size:13px;margin-top:6px;">or click to browse — up to 500 files</p>
+      <input type="file" accept=".pdf,.docx,.doc,.zip" multiple onchange="handleFiles(this.files)">
+      <div class="file-type-badges">
+        <span class="ft-badge ft-pdf">PDF</span>
+        <span class="ft-badge ft-docx">DOCX</span>
+        <span class="ft-badge ft-doc">DOC</span>
+        <span class="ft-badge ft-zip">ZIP</span>
+      </div>
+    </div>
+    <div class="file-info" id="fileInfo">📂 0 files ready</div>
+    <div class="file-breakdown" id="fileBreakdown">
+      <span class="fb-chip fb-pdf"  id="pdfCount"  style="display:none"></span>
+      <span class="fb-chip fb-docx" id="docxCount" style="display:none"></span>
+      <span class="fb-chip fb-doc"  id="docCount"  style="display:none"></span>
+      <span class="fb-chip fb-zip"  id="zipCount"  style="display:none"></span>
+    </div>
+  </div>
+
+  <button class="btn" id="processBtn" onclick="process()" disabled>
+    ⚡ Process &amp; Score Resumes
+  </button>
+
+  <!-- Restore banner -->
+  <div id="restoreBanner" style="
+    display:none; align-items:center; justify-content:space-between;
+    margin-top:16px; padding:14px 20px;
+    background:rgba(0,229,255,0.06);
+    border:1px solid rgba(0,229,255,0.2);
+    border-radius:10px; flex-wrap:wrap; gap:12px;
+  ">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">📊</span>
+      <div>
+        <div style="font-size:14px;font-weight:bold;color:#fff">Previous results available</div>
+        <div style="font-size:12px;color:#888;margin-top:2px">Your last upload session results are saved</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button onclick="restoreResults()" style="
+        padding:10px 22px; background:#00e5ff; color:#000;
+        border:none; border-radius:8px; font-size:14px;
+        font-weight:bold; cursor:pointer; transition:all 0.2s;
+      ">↩ Restore Results</button>
+      <button onclick="clearLastResults()" style="
+        padding:10px 16px; background:transparent; color:#ff4d6d;
+        border:1px solid rgba(255,77,109,0.3); border-radius:8px;
+        font-size:13px; cursor:pointer; transition:all 0.2s;
+      ">✕ Dismiss</button>
+    </div>
+  </div>
+
+  <!-- ── Progress section ── -->
+  <div class="progress" id="progress">
+    <div class="progress-circular-wrap" id="circularWrap">
+
+      <!-- Circular progress ring -->
+      <div class="circular-progress" id="circularProgress">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <circle class="cp-track" cx="32" cy="32" r="26"/>
+          <circle class="cp-fill" id="cpFill" cx="32" cy="32" r="26"/>
+        </svg>
+        <div class="cp-label" id="cpLabel">0%</div>
+      </div>
+
+      <!-- Status text + bar beside the circle -->
+      <div class="progress-info-block">
+        <div class="progress-text">
+          <span id="progressMsg">Processing...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="progress-file" id="progressFile"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="threshold-live-card" id="thresholdLiveCard">
+      <div class="threshold-live-header">
+        <div>
+          <div class="threshold-live-title">⚡ Live Threshold — drag to instantly re-evaluate all candidates</div>
+          <div style="display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap">
+            <div class="threshold-live-value" id="liveThreshDisplay">60</div>
+            <div class="threshold-live-badges">
+              <span class="tl-badge tl-accept" id="liveBadgeAccept">0 ACCEPT</span>
+              <span class="tl-badge tl-reject" id="liveBadgeReject">0 REJECT</span>
+            </div>
+            <div class="thresh-reloading" id="threshReloading">
+              <div class="spin"></div>
+              <span>re-evaluating…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="range" id="liveThreshold" min="30" max="90" value="60"
+        class="gradient-slider" oninput="onLiveThresholdInput(this.value)">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#444;margin-top:4px">
+        <span>30 — Lenient</span>
+        <span>60 — Default</span>
+        <span>90 — Strict</span>
+      </div>
+    </div>
+
+    <div class="send-emails-bar" id="sendEmailsBar" style="display:none">
+      <div class="send-emails-bar-left">
+        <h3>📨 Email Candidates</h3>
+        <p>Send acceptance + exam links to shortlisted, rejection notices to others.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="emails-sent-badge" id="emailsSentBadge">✅ Emails sent!</span>
+        <button class="btn-open-email" onclick="openEmailModal()">Send Result Emails</button>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-box"><div class="num" style="color:#00e5ff" id="rTotal">0</div><div class="lbl">Newly Scored</div></div>
+      <div class="result-box"><div class="num" style="color:#00ff88" id="rAccept">0</div><div class="lbl">ACCEPT ✉️</div></div>
+      <div class="result-box"><div class="num" style="color:#ff4d6d" id="rReject">0</div><div class="lbl">REJECT ✉️</div></div>
+      <div class="result-box"><div class="num" style="color:#ffbe0b" id="rDuplicates">0</div><div class="lbl">Duplicates</div></div>
+      <div class="result-box"><div class="num" style="color:#7B61FF" id="rAvgScore">—</div><div class="lbl">Avg Score</div></div>
+    </div>
+
+    <div class="info-banner error-banner" id="errorBanner">
+      <b>⚠️ Files that could not be processed:</b>
+      <ul id="errorList"></ul>
+    </div>
+    <div class="info-banner dup-banner" id="dupBanner">
+      <b>🔁 Duplicate resumes (already in database — shown with previous scores):</b>
+      <ul id="dupList"></ul>
+    </div>
+
+    <div class="formula-card">
+      <div class="formula-title">🧠 Enterprise AI Scoring Formula</div>
+      <div class="formula-row">
+        <span class="formula-pill fp-semantic">45% × Semantic Similarity</span>
+        <span class="fp-op">+</span>
+        <span class="formula-pill fp-keyword">35% × Keyword Match</span>
+        <span class="fp-op">+</span>
+        <span class="formula-pill fp-dim">20% × 20-Dimension Score</span>
+        <span class="fp-op">=</span>
+        <span style="font-size:14px;font-weight:bold;color:#fff">Final Score (0–100)</span>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#555">
+        Curves applied per dimension:
+        <span class="curve-badge cb-sigmoid" style="margin:0 4px">Sigmoid</span> Role Relevance, Domain, Communication, Innovation, Global ·
+        <span class="curve-badge cb-scurve"  style="margin:0 4px">S-Curve</span> Leadership, Exp Depth, Growth, Business Impact ·
+        <span class="curve-badge cb-tanh"    style="margin:0 4px">Tanh</span> Stability, Culture, Quality, Compliance ·
+        <span class="curve-badge cb-relu"    style="margin:0 4px">ReLU</span> Certs, Education, Tools, Delivery, Technical, Problem-Solving
+      </div>
+    </div>
+
+    <div class="candidates-list" id="candidatesList"></div>
+  </div>
+</div>
+
+</div><!-- end #appContainer -->
+
+<!-- CREATE / EDIT ROLE MODAL -->
+<div class="cr-overlay" id="createRoleModal">
+  <div class="cr-modal">
+    <div class="cr-header">
+      <h3 id="crModalTitle">✨ Create Custom Role</h3>
+      <button class="cr-close" onclick="closeCreateRoleModal()">✕</button>
+    </div>
+
+    <div class="cr-field">
+      <label>Role Name *</label>
+      <input id="crName" type="text" placeholder="e.g. Data Engineer, ServiceNow Developer, Pre-Sales Architect" maxlength="80" autocomplete="off">
+      <span class="cr-hint">Must be unique. Shown in the role selector and in all candidate emails.</span>
+      <div class="cr-ai-bar" id="crAiBar">
+        <div class="cr-ai-spin" id="crAiSpin"></div>
+        <span id="crAiMsg">Generating AI suggestions…</span>
+        <span class="cr-ai-badge" id="crAiBadge"></span>
+      </div>
+      <div class="cr-ai-warn" id="crAiWarn"></div>
+    </div>
+
+    <div class="cr-field">
+      <label>Required Skills *</label>
+      <textarea id="crSkills" rows="2" placeholder="e.g. Spark, Kafka, dbt, Airflow, Snowflake, SQL, Python, Delta Lake"></textarea>
+      <div class="cr-sugg-box" id="suggSkills">
+        <div class="cr-sugg-header">
+          <span class="cr-sugg-label">AI Suggestions</span>
+          <span class="cr-sugg-dismiss" onclick="hideSugg('suggSkills')">✕ dismiss</span>
+        </div>
+        <div class="cr-sugg-loading" id="suggSkillsLoading"><div class="cr-sugg-spin"></div> Generating AI suggestions…</div>
+        <div class="cr-sugg-chips" id="suggSkillsChips"></div>
+      </div>
+      <span class="cr-hint">Used as the skills section in the AI prompt. Comma-separated is fine.</span>
+    </div>
+
+    <div class="cr-field">
+      <label>Experience Description *</label>
+      <textarea id="crExperience" rows="2" placeholder="e.g. 5+ years building data pipelines, streaming systems, and cloud data warehouses"></textarea>
+      <div class="cr-sugg-box" id="suggExperience">
+        <div class="cr-sugg-header">
+          <span class="cr-sugg-label">AI Suggestions — click to append</span>
+          <span class="cr-sugg-dismiss" onclick="hideSugg('suggExperience')">✕ dismiss</span>
+        </div>
+        <div class="cr-sugg-loading" id="suggExperienceLoading"><div class="cr-sugg-spin"></div> Generating AI suggestions…</div>
+        <div class="cr-sugg-cards" id="suggExperienceCards"></div>
+      </div>
+      <span class="cr-hint">Tells the AI what work history to look for.</span>
+    </div>
+
+    <div class="cr-field">
+      <label>Typical Projects *</label>
+      <textarea id="crProjects" rows="2" placeholder="e.g. ETL pipelines, lakehouses, CDC systems, BI dashboards, real-time streaming"></textarea>
+      <div class="cr-sugg-box" id="suggProjects">
+        <div class="cr-sugg-header">
+          <span class="cr-sugg-label">AI Suggestions</span>
+          <span class="cr-sugg-dismiss" onclick="hideSugg('suggProjects')">✕ dismiss</span>
+        </div>
+        <div class="cr-sugg-loading" id="suggProjectsLoading"><div class="cr-sugg-spin"></div> Generating AI suggestions…</div>
+        <div class="cr-sugg-chips" id="suggProjectsChips"></div>
+      </div>
+      <span class="cr-hint">Helps the AI recognise relevant project experience.</span>
+    </div>
+
+    <div class="cr-field">
+      <label>
+        Scoring Keywords *
+        <span id="crKwWarn" class="cr-kw-warn" style="display:none"> — need at least 3</span>
+      </label>
+      <input id="crKeywords" type="text" autocomplete="off" placeholder="spark, kafka, dbt, airflow, sql, python, snowflake, streaming, delta lake, etl">
+      <div class="cr-sugg-box" id="suggKeywords">
+        <div class="cr-sugg-header">
+          <span class="cr-sugg-label">AI Suggestions</span>
+          <span class="cr-sugg-dismiss" onclick="hideSugg('suggKeywords')">✕ dismiss</span>
+        </div>
+        <div class="cr-sugg-loading" id="suggKeywordsLoading"><div class="cr-sugg-spin"></div> Generating AI suggestions…</div>
+        <div class="cr-sugg-chips" id="suggKeywordsChips"></div>
+      </div>
+      <span class="cr-hint">
+        <b>Comma-separated</b> — these drive the <b>keyword score (35%)</b> of the final grade.
+        Use specific, discriminating terms. Min 3, recommended 10–18.
+      </span>
+      <div class="cr-kw-preview" id="crKwPreview"></div>
+    </div>
+
+    <div class="cr-error"   id="crError"></div>
+    <div class="cr-success" id="crSuccess"></div>
+    <div class="cr-actions">
+      <button class="cr-cancel" onclick="closeCreateRoleModal()">Cancel</button>
+      <button class="cr-submit" id="crSubmit" onclick="submitCreateRole()">Create Role</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL MODAL -->
+<div class="modal-overlay" id="emailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✉️ Send Result Emails</h3>
+      <button class="modal-close" onclick="closeEmailModal()">✕</button>
+    </div>
+    <div class="email-summary-row">
+      <div class="email-stat"><div class="es-num" id="emTotal"   style="color:#00e5ff">0</div><div class="es-lbl">Total</div></div>
+      <div class="email-stat"><div class="es-num" id="emAccept"  style="color:#00ff88">0</div><div class="es-lbl">Shortlisted emails</div></div>
+      <div class="email-stat"><div class="es-num" id="emReject"  style="color:#ff4d6d">0</div><div class="es-lbl">Rejection emails</div></div>
+      <div class="email-stat"><div class="es-num" id="emNoEmail" style="color:#ffbe0b">0</div><div class="es-lbl">No email found</div></div>
+    </div>
+    <div class="email-list" id="emailList"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="emailCancelBtn" onclick="closeEmailModal()">Cancel</button>
+      <button class="btn-send-confirm" id="emailSendBtn" onclick="sendEmails()">📨 Send All Emails</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let files            = [];
+let allCandidates    = [];
+let currentRole      = '';
+let liveThreshold    = 60;
+let debounceTimer    = null;
+let backendAvailable = false;
+let cardIndex        = 0;
+
+// ── Edit mode state ──────────────────────────────────────────────────────────
+let _crEditMode         = false;
+let _crEditOriginalName = '';
+
+/** Show a brief toast notification */
+let _toastTimer = null;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('roleToast');
+  if (!el) return;
+  clearTimeout(_toastTimer);
+  el.textContent = msg;
+  el.className = `show toast-${type}`;
+  _toastTimer = setTimeout(() => { el.className = ''; }, 3200);
+}
+
+// ── Circular progress — rAF smooth animator ──────────────────────────────────
+const _circ = { displayed: 0, target: 0, rafId: null, circumference: 2 * Math.PI * 26 };
+
+function updateCircularProgress(pct) {
+  _circ.target = Math.min(100, Math.max(0, pct));
+  if (!_circ.rafId) _circ.rafId = requestAnimationFrame(_animateCirc);
+}
+
+function _animateCirc() {
+  const diff = _circ.target - _circ.displayed;
+  _circ.displayed = Math.abs(diff) < 0.3 ? _circ.target : _circ.displayed + diff * 0.09;
+
+  const fill  = document.getElementById('cpFill');
+  const label = document.getElementById('cpLabel');
+  if (fill && label) {
+    fill.style.strokeDashoffset = (_circ.circumference * (1 - _circ.displayed / 100)).toFixed(2);
+    const color = _circ.displayed < 35 ? '#ff4d6d' : _circ.displayed < 65 ? '#ffbe0b' : '#00ff88';
+    fill.style.stroke = color;
+    label.style.color = color;
+    label.textContent = Math.round(_circ.displayed) + '%';
+  }
+
+  if (Math.abs(_circ.displayed - _circ.target) > 0.2) {
+    _circ.rafId = requestAnimationFrame(_animateCirc);
+  } else {
+    _circ.rafId = null;
+  }
+}
+
+// ── Authenticated fetch wrapper ──────────────────────────────────────────────
+async function authFetch(url, options = {}) {
+  const token = localStorage.getItem('hr_auth_token');
+  options.headers = {
+    ...(options.headers || {}),
+    'Authorization': `Bearer ${token}`,
+  };
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    handleUnauthorized();
+    return null;
+  }
+  return res;
+}
+
+function handleUnauthorized() {
+  localStorage.removeItem('hr_auth_token');
+  localStorage.removeItem('hr_username');
+  localStorage.removeItem('hr_display_name');
+  document.getElementById('appContainer').style.display    = 'none';
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('loginSessionMsg').classList.add('visible');
+  document.getElementById('loginError').classList.remove('visible');
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+}
+
+async function login() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn      = document.getElementById('loginBtn');
+  const errEl    = document.getElementById('loginError');
+
+  errEl.classList.remove('visible');
+  if (!username || !password) {
+    errEl.textContent = 'Please enter your username and password.';
+    errEl.classList.add('visible');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="login-spinner"></span>Signing in…';
+
+  try {
+    const res = await fetch(`${API}/login`, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ username, password }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Invalid username or password.';
+      errEl.classList.add('visible');
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+      return;
+    }
+
+    localStorage.setItem('hr_auth_token',   data.token);
+    localStorage.setItem('hr_username',     data.username);
+    localStorage.setItem('hr_display_name', data.displayName);
+    showDashboard(data.displayName);
+
+  } catch (err) {
+    errEl.textContent = 'Could not connect to backend. Is the server running?';
+    errEl.classList.add('visible');
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+}
+
+async function logout() {
+  try { await authFetch(`${API}/logout`, { method: 'POST' }); } catch { }
+  localStorage.removeItem('hr_auth_token');
+  localStorage.removeItem('hr_username');
+  localStorage.removeItem('hr_display_name');
+  document.getElementById('appContainer').style.display    = 'none';
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('loginSessionMsg').classList.remove('visible');
+  document.getElementById('loginError').classList.remove('visible');
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('loginBtn').disabled   = false;
+  document.getElementById('loginBtn').textContent = 'Sign In';
+}
+
+function showDashboard(displayName) {
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('appContainer').style.display = 'block';
+  const userEl = document.getElementById('loggedInUser');
+  if (userEl) userEl.innerHTML = `👤 <span>${escHtml(displayName || localStorage.getItem('hr_display_name') || '')}</span>`;
+  document.getElementById('loginBtn').disabled    = false;
+  document.getElementById('loginBtn').textContent = 'Sign In';
+  loadRoles();
+}
+
+function restoreSession() {
+  const token       = localStorage.getItem('hr_auth_token');
+  const displayName = localStorage.getItem('hr_display_name');
+  if (token && displayName) showDashboard(displayName);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  document.getElementById('loginUsername').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('loginPassword').focus();
+  });
+  document.getElementById('loginPassword').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') login();
+  });
+  restoreSession();
+  restoreLastResults();
+});
+
+function restoreLastResults() {
+  try {
+    const saved = sessionStorage.getItem('lastResults');
+    if (!saved) return;
+    const { candidates } = JSON.parse(saved);
+    if (!candidates || !candidates.length) return;
+    document.getElementById('restoreBanner').style.display = 'flex';
+  } catch(e) { /* non-fatal */ }
+}
+
+function restoreResults() {
+  try {
+    const saved = sessionStorage.getItem('lastResults');
+    if (!saved) return;
+    const { candidates, dupCards, errCards, threshold, role } = JSON.parse(saved);
+    currentRole   = role;
+    liveThreshold = threshold;
+    allCandidates = candidates;
+    document.getElementById('progress').style.display = 'none';
+    document.getElementById('restoreBanner').style.display = 'none';
+    showResults(candidates, dupCards || [], errCards || [], threshold);
+  } catch(e) { /* non-fatal */ }
+}
+
+function clearLastResults() {
+  sessionStorage.removeItem('lastResults');
+  document.getElementById('restoreBanner').style.display = 'none';
+}
+
+// ── Progress polling ──────────────────────────────────────────────────────────
+function startProgressPolling(sessionId) {
+  let active = true;
+  const fillEl = document.getElementById('progressFill');
+  const msgEl  = document.getElementById('progressMsg');
+  const pctEl  = document.getElementById('progressPct');
+  const fileEl = document.getElementById('progressFile');
+
+  const STAGE_ICONS = {
+    'Extracting Resume'      : '📄',
+    'Parsing Candidate Info' : '🔍',
+    'AI Evaluating'          : '🤖',
+    'Matching Keywords'      : '🔑',
+    'Saving Candidate'       : '💾',
+    'Complete'               : '✅',
+  };
+
+  let resolveWithData = null;
+  const donePromise = new Promise(res => { resolveWithData = res; });
+
+  async function poll() {
+    if (!active) return;
+    try {
+      const res = await authFetch(`${API}/progress/${sessionId}`);
+      if (!res) { resolveWithData(null); return; }
+      if (res.ok) {
+        const s = await res.json();
+
+        let pct = 0;
+        if (typeof s.currentPercent === 'number') {
+          pct = s.currentPercent;
+        } else {
+          const done_n  = typeof s.completed === 'number' ? s.completed : (typeof s.current === 'number' ? s.current : 0);
+          const total_n = typeof s.total === 'number' && s.total > 0 ? s.total : 1;
+          pct = Math.round((done_n / total_n) * 100);
+        }
+        pct = Math.min(100, Math.max(0, pct));
+
+        try {
+          fillEl.style.width = pct + '%';
+          pctEl.textContent  = pct + '%';
+
+          const stage      = s.currentStage || s.stage || '';
+          const icon       = STAGE_ICONS[stage] || '⚡';
+          const file       = s.currentFile || s.fileName || s.file || '';
+          const processed  = s.completed || s.current || 0;
+          const total      = s.total || 0;
+          const countLabel = total > 0 ? ` — Resume ${processed} of ${total}` : '';
+          const stageMsg   = stage
+            ? `${icon} ${stage}${countLabel}`
+            : (s.status || s.message || `Processing…${countLabel}`);
+          msgEl.textContent  = stageMsg;
+          fileEl.textContent = file ? `📄 ${file}` : '';
+        } catch(domErr) {
+          console.warn('[progress] DOM update error:', domErr);
+        }
+
+        updateCircularProgress(pct);
+
+        const isDone = s.done === true
+          || s.status === 'complete'
+          || s.status === 'done'
+          || s.status === 'completed'
+          || (typeof s.completed === 'number' && typeof s.total === 'number' && s.total > 0 && s.completed >= s.total)
+          || pct >= 100;
+
+        if (!isDone) {
+          setTimeout(poll, 350);
+        } else {
+          try {
+            fillEl.style.width = '100%';
+            pctEl.textContent  = '100%';
+            fileEl.textContent = '';
+            msgEl.textContent  = '✅ AI evaluation complete';
+            updateCircularProgress(100);
+          } catch(e) { /* non-fatal */ }
+          active = false;
+
+          const embeddedData = s.results || s.data || null;
+          resolveWithData(embeddedData);
+        }
+      } else {
+        if (active) setTimeout(poll, 600);
+      }
+    } catch(pollErr) {
+      console.warn('[progress] Poll error:', pollErr);
+      if (active) setTimeout(poll, 800);
+    }
+  }
+
+  setTimeout(poll, 250);
+
+  const stop = () => { active = false; resolveWithData(null); };
+  return { stop, donePromise };
+}
+
+// ── Role loading ─────────────────────────────────────────────────────────────
+async function loadRoles() {
+  const select = document.getElementById('role');
+  try {
+    const res = await authFetch(`${API}/roles`);
+    if (!res) return;
+    const data  = await res.json();
+    const roles = data.roles || [];
+    select.innerHTML = '<option value="">-- Choose a role --</option>';
+    const builtIn = roles.filter(r => !r.isCustom);
+    const custom  = roles.filter(r =>  r.isCustom);
+    if (builtIn.length) {
+      const grp = document.createElement('optgroup'); grp.label = 'Built-in Roles';
+      builtIn.forEach(r => { const opt = document.createElement('option'); opt.value = r.name; opt.textContent = r.name; grp.appendChild(opt); });
+      select.appendChild(grp);
+    }
+    if (custom.length) {
+      const grp = document.createElement('optgroup'); grp.label = '★ Custom Roles';
+      custom.forEach(r => { const opt = document.createElement('option'); opt.value = r.name; opt.textContent = `★ ${r.name}`; grp.appendChild(opt); });
+      select.appendChild(grp);
+    }
+    window._roleMap = {};
+    roles.forEach(r => { window._roleMap[r.name] = r; });
+  } catch {
+    select.innerHTML = `<option value="">-- Choose a role --</option>
+      <optgroup label="Built-in Roles">
+        <option>Full Stack Engineer</option><option>Platform Engineer</option>
+        <option>AI Engineer</option><option>AI Architect</option>
+      </optgroup>`;
+  }
+}
+
+document.getElementById('role').addEventListener('change', function () {
+  currentRole = this.value;
+  checkReady();
+  const meta    = window._roleMap?.[this.value];
+  const preview = document.getElementById('roleMetaPreview');
+  if (!this.value) { preview.style.display = 'none'; return; }
+  if (meta) {
+    const kwHtml = meta.keywords.slice(0, 12).map(k => `<span class="rmp-kw">${k}</span>`).join('')
+      + (meta.keywords.length > 12 ? `<span style="color:#555;font-size:11px"> +${meta.keywords.length - 12} more</span>` : '');
+    preview.style.display = 'block';
+
+    const editBtn   = meta.isCustom
+      ? `<button class="btn-edit-role"   onclick="openEditRoleModal('${escAttr(meta.name)}')">✏️ Edit role</button>`
+      : '';
+    const deleteBtn = meta.isCustom
+      ? `<button class="btn-delete-role" onclick="deleteCustomRole('${escAttr(meta.name)}')">🗑 Delete role</button>`
+      : '';
+
+    preview.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px">
+          <div style="color:${meta.isCustom ? '#00e5ff' : '#7B61FF'};font-weight:bold;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">
+            ${meta.isCustom ? '★ Custom role' : 'Built-in role'}
+          </div>
+          <div style="margin-bottom:3px"><span style="color:#555">Skills:</span> ${meta.skills || '—'}</div>
+          <div style="margin-bottom:3px"><span style="color:#555">Experience:</span> ${meta.experience || '—'}</div>
+          <div style="margin-top:6px"><span style="color:#555">Keywords (${meta.keywords.length}):</span><br>${kwHtml}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;align-items:flex-start">
+          ${editBtn}
+          ${deleteBtn}
+        </div>
+      </div>`;
+  } else { preview.style.display = 'none'; }
+});
+
+// ── Open Edit Role Modal ─────────────────────────────────────────────────────
+function openEditRoleModal(roleName) {
+  const meta = window._roleMap?.[roleName];
+  if (!meta) { showToast('Role data not found. Please reload the page.', 'error'); return; }
+  if (!meta.isCustom) { showToast('Built-in roles cannot be edited.', 'error'); return; }
+
+  _crLastQueried = '';
+  clearTimeout(_crAiDebounce);
+  _crAiHideAll();
+  ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(id => {
+    hideSugg(id);
+    _crAdded[id] = {};
+  });
+
+  _crEditMode = true;
+  _crEditOriginalName = roleName;
+
+  document.getElementById('crModalTitle').textContent = '✏️ Edit Role';
+  const btn = document.getElementById('crSubmit');
+  btn.textContent = 'Update Role';
+  btn.classList.add('edit-mode');
+  btn.disabled = false;
+
+  document.getElementById('crName').value       = meta.name;
+  document.getElementById('crSkills').value     = meta.skills || '';
+  document.getElementById('crExperience').value = meta.experience || '';
+  document.getElementById('crProjects').value   = meta.projects || '';
+  document.getElementById('crKeywords').value   = Array.isArray(meta.keywords) ? meta.keywords.join(', ') : (meta.keywords || '');
+
+  _crRenderKwChips(document.getElementById('crKeywords').value);
+
+  document.getElementById('crError').style.display   = 'none';
+  document.getElementById('crSuccess').style.display = 'none';
+
+  document.getElementById('crKeywords').oninput = function () { _crRenderKwChips(this.value); };
+
+  document.getElementById('crName').oninput = function () {
+    _crAiHideAll();
+    ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg);
+    clearTimeout(_crAiDebounce);
+    const val = this.value.trim();
+    const skillsEmpty = !document.getElementById('crSkills').value.trim();
+    if (val.length >= 2 && skillsEmpty) {
+      _crAiDebounce = setTimeout(() => _crFetchTemplate(val), 600);
+    }
+  };
+
+  document.getElementById('createRoleModal').classList.add('open');
+}
+
+// ── Create Role Modal ────────────────────────────────────────────────────────
+let _crAiDebounce  = null;
+let _crLastQueried = '';
+const _crAdded = { suggSkills:{}, suggExperience:{}, suggProjects:{}, suggKeywords:{} };
+
+function openCreateRoleModal() {
+  _crEditMode = false;
+  _crEditOriginalName = '';
+
+  ['crName','crSkills','crExperience','crProjects','crKeywords'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('crKwPreview').innerHTML   = '';
+  document.getElementById('crKwWarn').style.display  = 'none';
+  document.getElementById('crError').style.display   = 'none';
+  document.getElementById('crSuccess').style.display = 'none';
+
+  document.getElementById('crModalTitle').textContent = '✨ Create Custom Role';
+  const btn = document.getElementById('crSubmit');
+  btn.disabled    = false;
+  btn.textContent = 'Create Role';
+  btn.classList.remove('edit-mode');
+
+  _crLastQueried = '';
+  clearTimeout(_crAiDebounce);
+  _crAiHideAll();
+  ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(id => {
+    hideSugg(id);
+    _crAdded[id] = {};
+  });
+  document.getElementById('createRoleModal').classList.add('open');
+  document.getElementById('crKeywords').oninput = function () { _crRenderKwChips(this.value); };
+  document.getElementById('crName').oninput = function () {
+    _crAiHideAll();
+    ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg);
+    clearTimeout(_crAiDebounce);
+    const val = this.value.trim();
+    if (val.length < 2) return;
+    _crAiDebounce = setTimeout(() => _crFetchTemplate(val), 500);
+  };
+}
+
+function closeCreateRoleModal() {
+  document.getElementById('createRoleModal').classList.remove('open');
+  clearTimeout(_crAiDebounce);
+  ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg);
+  _crEditMode = false;
+  _crEditOriginalName = '';
+}
+
+function _crShowSugg(id) { document.getElementById(id).classList.add('visible'); }
+function hideSugg(id) { const el = document.getElementById(id); if (el) el.classList.remove('visible'); }
+function _crAiHideAll() {
+  document.getElementById('crAiBar').classList.remove('active');
+  document.getElementById('crAiWarn').classList.remove('active');
+}
+function _crAiShowLoading() {
+  const bar = document.getElementById('crAiBar');
+  document.getElementById('crAiSpin').style.display = 'block';
+  document.getElementById('crAiMsg').textContent    = 'Generating AI suggestions…';
+  const badge = document.getElementById('crAiBadge');
+  badge.style.display = 'none'; badge.className = 'cr-ai-badge';
+  bar.classList.add('active');
+  document.getElementById('crAiWarn').classList.remove('active');
+}
+function _crAiShowDone(fromCache, fromFallback) {
+  document.getElementById('crAiSpin').style.display = 'none';
+  const badge = document.getElementById('crAiBadge');
+  badge.style.display = 'inline-block';
+  if (fromCache) {
+    document.getElementById('crAiMsg').textContent = 'Loaded from cache — click suggestions to add';
+    badge.textContent = 'CACHED'; badge.className = 'cr-ai-badge cache';
+  } else if (fromFallback) {
+    document.getElementById('crAiMsg').textContent = 'Smart template applied — click suggestions to add';
+    badge.textContent = 'TEMPLATE'; badge.className = 'cr-ai-badge fallback';
+  } else {
+    document.getElementById('crAiMsg').textContent = 'AI suggestions ready — click to add to fields';
+    badge.textContent = 'AI LIVE'; badge.className = 'cr-ai-badge live';
+  }
+}
+function _crAiShowWarn(message) {
+  document.getElementById('crAiSpin').style.display = 'none';
+  document.getElementById('crAiBar').classList.remove('active');
+  const warn = document.getElementById('crAiWarn');
+  warn.textContent = '⚠️ ' + message;
+  warn.classList.add('active');
+}
+function _crShowSuggLoading(loadingId) { const el = document.getElementById(loadingId); if (el) el.style.display = 'flex'; }
+function _crHideSuggLoading(loadingId) { const el = document.getElementById(loadingId); if (el) el.style.display = 'none'; }
+
+function _crAddChipToField(fieldId, value, chipEl, suggBoxId) {
+  const field = document.getElementById(fieldId);
+  if (!field) return;
+  const current  = field.value.trim();
+  const existing = current.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  if (existing.includes(value.trim().toLowerCase())) { chipEl.classList.add('added'); return; }
+  field.value = current ? current + ', ' + value : value;
+  field.focus();
+  chipEl.classList.add('pop');
+  setTimeout(() => { chipEl.classList.remove('pop'); chipEl.classList.add('added'); }, 320);
+  if (fieldId === 'crKeywords') _crRenderKwChips(field.value);
+}
+
+function _crAppendToTextarea(fieldId, value, cardEl) {
+  const field = document.getElementById(fieldId);
+  if (!field) return;
+  const current = field.value.trim();
+  const lines = current.split('\n').map(l => l.trim().toLowerCase());
+  if (lines.includes(value.trim().toLowerCase())) { cardEl.classList.add('added'); return; }
+  field.value = current ? current + '\n' + value : value;
+  field.focus();
+  field.scrollTop = field.scrollHeight;
+  cardEl.classList.add('added');
+}
+
+function _crRenderSkillChips(rawSkills) {
+  const chips = (rawSkills || '').split(',').map(s => s.trim()).filter(s => s.length > 1);
+  const container = document.getElementById('suggSkillsChips');
+  if (!container || !chips.length) return;
+  container.innerHTML = chips.map(s => `<span class="cr-sugg-chip" onclick="_crAddChipToField('crSkills','${escAttr(s)}',this,'suggSkills')">${escHtml(s)}</span>`).join('');
+}
+
+function _crRenderExperienceCards(rawExp) {
+  let sentences = (rawExp || '').split(/[.\n;]+/).map(s => s.trim()).filter(s => s.length > 8);
+  if (!sentences.length && rawExp && rawExp.trim().length > 0) sentences = [rawExp.trim()];
+  const container = document.getElementById('suggExperienceCards');
+  if (!container || !sentences.length) return;
+  container.innerHTML = sentences.map(s => `<div class="cr-sugg-card" onclick="_crAppendToTextarea('crExperience','${escAttr(s)}',this)">${escHtml(s)}</div>`).join('');
+}
+
+function _crRenderProjectChips(rawProjects) {
+  const chips = (rawProjects || '').split(',').map(s => s.trim()).filter(s => s.length > 1);
+  const container = document.getElementById('suggProjectsChips');
+  if (!container || !chips.length) return;
+  container.innerHTML = chips.map(s => `<span class="cr-sugg-chip" onclick="_crAddChipToField('crProjects','${escAttr(s)}',this,'suggProjects')">${escHtml(s)}</span>`).join('');
+}
+
+function _crRenderKeywordChips(keywords) {
+  const chips = Array.isArray(keywords) ? keywords.filter(k => k && k.trim().length >= 2) : [];
+  const container = document.getElementById('suggKeywordsChips');
+  if (!container || !chips.length) return;
+  container.innerHTML = chips.map(k => `<span class="cr-sugg-chip" onclick="_crAddChipToField('crKeywords','${escAttr(k)}',this,'suggKeywords')">${escHtml(k)}</span>`).join('');
+}
+
+function _crPopulateSuggestions(data) {
+  if (data.skills)                                           { _crHideSuggLoading('suggSkillsLoading');     _crRenderSkillChips(data.skills); }
+  if (data.experience)                                       { _crHideSuggLoading('suggExperienceLoading'); _crRenderExperienceCards(data.experience); }
+  if (data.projects)                                         { _crHideSuggLoading('suggProjectsLoading');   _crRenderProjectChips(data.projects); }
+  if (Array.isArray(data.keywords) && data.keywords.length)  { _crHideSuggLoading('suggKeywordsLoading');   _crRenderKeywordChips(data.keywords); }
+  ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(_crShowSugg);
+}
+
+async function _crFetchTemplate(roleName) {
+  const normalized = roleName.trim().toLowerCase();
+  if (normalized === _crLastQueried) return;
+  _crLastQueried = normalized;
+  _crAiShowLoading();
+  ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(id => { _crShowSugg(id); });
+  _crShowSuggLoading('suggSkillsLoading'); _crShowSuggLoading('suggExperienceLoading');
+  _crShowSuggLoading('suggProjectsLoading'); _crShowSuggLoading('suggKeywordsLoading');
+  ['suggSkillsChips','suggExperienceCards','suggProjectsChips','suggKeywordsChips'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.innerHTML = '';
+  });
+  try {
+    const res = await authFetch(`${API}/generate-role-template`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: roleName }),
+    });
+    if (!res) { ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg); return; }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      _crAiShowWarn(err.error || `Backend returned ${res.status} — fill fields manually.`);
+      ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg);
+      return;
+    }
+    const data = await res.json();
+    _crPopulateSuggestions(data);
+    _crAiShowDone(data.fromCache, data.fromFallback);
+  } catch {
+    _crAiShowWarn('Could not reach backend — fill fields manually or check server.');
+    ['suggSkills','suggExperience','suggProjects','suggKeywords'].forEach(hideSugg);
+  }
+}
+
+function _crRenderKwChips(rawValue) {
+  const tokens = rawValue.split(',').map(k => k.trim().toLowerCase()).filter(k => k.length >= 2);
+  const unique = [...new Set(tokens)];
+  document.getElementById('crKwPreview').innerHTML = unique.map(k => `<span class="cr-kw-pill">${escHtml(k)}</span>`).join('');
+  document.getElementById('crKwWarn').style.display = unique.length < 3 ? 'inline' : 'none';
+}
+
+// ── Submit — handles both CREATE and EDIT mode ────────────────────────────────
+async function submitCreateRole() {
+  const name       = document.getElementById('crName').value.trim();
+  const skills     = document.getElementById('crSkills').value.trim();
+  const experience = document.getElementById('crExperience').value.trim();
+  const projects   = document.getElementById('crProjects').value.trim();
+  const keywords   = document.getElementById('crKeywords').value.trim();
+  const errEl      = document.getElementById('crError');
+  const succEl     = document.getElementById('crSuccess');
+  const btn        = document.getElementById('crSubmit');
+  errEl.style.display = 'none'; succEl.style.display = 'none';
+
+  if (!name)       { errEl.textContent = 'Role name is required.';        errEl.style.display = 'block'; return; }
+  if (!skills)     { errEl.textContent = 'Skills field is required.';     errEl.style.display = 'block'; return; }
+  if (!experience) { errEl.textContent = 'Experience field is required.'; errEl.style.display = 'block'; return; }
+  if (!projects)   { errEl.textContent = 'Projects field is required.';   errEl.style.display = 'block'; return; }
+  if (!keywords)   { errEl.textContent = 'Keywords are required.';        errEl.style.display = 'block'; return; }
+  const kwCount = [...new Set(keywords.split(',').map(k => k.trim().toLowerCase()).filter(k => k.length >= 2))].length;
+  if (kwCount < 3) { errEl.textContent = 'Please enter at least 3 keywords.'; errEl.style.display = 'block'; return; }
+
+  btn.disabled = true;
+
+  // ── EDIT MODE ──────────────────────────────────────────────────────────────
+  if (_crEditMode) {
+    btn.textContent = 'Updating…';
+    try {
+      const res = await authFetch(
+        `${API}/roles/${encodeURIComponent(_crEditOriginalName)}`,
+        {
+          method  : 'PUT',
+          headers : { 'Content-Type': 'application/json' },
+          body    : JSON.stringify({ name, skills, experience, projects, keywords }),
+        }
+      );
+      if (!res) { btn.disabled = false; btn.textContent = 'Update Role'; return; }
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Failed to update role.';
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Update Role';
+        return;
+      }
+
+      if (window._roleMap) {
+        if (name !== _crEditOriginalName) delete window._roleMap[_crEditOriginalName];
+        window._roleMap[name] = { ...data.role, isCustom: true };
+      }
+
+      succEl.textContent = `✅ "${name}" updated successfully.`;
+      succEl.style.display = 'block';
+      btn.textContent = '✅ Updated!';
+
+      await loadRoles();
+      document.getElementById('role').value = name;
+      document.getElementById('role').dispatchEvent(new Event('change'));
+      currentRole = name;
+      checkReady();
+
+      showToast(`✏️ Role "${name}" updated successfully.`, 'success');
+      setTimeout(() => closeCreateRoleModal(), 1200);
+
+    } catch (err) {
+      errEl.textContent = 'Could not connect to backend. Is the server running?';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Update Role';
+    }
+    return;
+  }
+
+  // ── CREATE MODE ────────────────────────────────────────────────────────────
+  btn.textContent = 'Creating…';
+  try {
+    const res  = await authFetch(`${API}/roles`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,skills,experience,projects,keywords}) });
+    if (!res) { btn.disabled = false; btn.textContent = 'Create Role'; return; }
+    const data = await res.json();
+    if (!res.ok) { errEl.textContent = data.error || 'Failed to create role.'; errEl.style.display = 'block'; btn.disabled = false; btn.textContent = 'Create Role'; return; }
+    succEl.textContent = `✅ "${name}" created! ${data.role.keywords.length} keywords registered.`; succEl.style.display = 'block';
+    btn.textContent = '✅ Created!';
+    await loadRoles();
+    document.getElementById('role').value = name;
+    document.getElementById('role').dispatchEvent(new Event('change'));
+    checkReady();
+    showToast(`✨ Role "${name}" created successfully.`, 'success');
+    setTimeout(() => closeCreateRoleModal(), 1400);
+  } catch {
+    errEl.textContent = 'Could not connect to backend. Is the server running?'; errEl.style.display = 'block'; btn.disabled = false; btn.textContent = 'Create Role';
+  }
+}
+
+async function deleteCustomRole(name) {
+  if (!confirm(`Delete custom role "${name}"?\n\nThis cannot be undone.`)) return;
+  try {
+    const res  = await authFetch(`${API}/roles/${encodeURIComponent(name)}`, { method:'DELETE' });
+    if (!res) return;
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Delete failed.'); return; }
+    document.getElementById('role').value = '';
+    document.getElementById('roleMetaPreview').style.display = 'none';
+    currentRole = ''; checkReady();
+    await loadRoles();
+    showToast(`🗑 Role "${name}" deleted.`, 'success');
+  } catch { alert('Could not connect to backend.'); }
+}
+
+// ── File handling ────────────────────────────────────────────────────────────
+function handleFiles(fileList) {
+  const ALLOWED_TYPES = ['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword','application/zip','application/x-zip-compressed'];
+  const ALLOWED_EXT   = /\.(pdf|docx|doc|zip)$/i;
+  files = Array.from(fileList).filter(f => ALLOWED_TYPES.includes(f.type) || ALLOWED_EXT.test(f.name));
+  const pdfFiles  = files.filter(f => /\.pdf$/i.test(f.name));
+  const docxFiles = files.filter(f => /\.(docx|doc)$/i.test(f.name));
+  const zipFiles  = files.filter(f => /\.zip$/i.test(f.name));
+  const info = document.getElementById('fileInfo');
+  info.style.display = 'block';
+  info.textContent   = `📂 ${files.length} file${files.length !== 1 ? 's' : ''} ready`;
+  const breakdown = document.getElementById('fileBreakdown');
+  const pdfChip   = document.getElementById('pdfCount');
+  const docxChip  = document.getElementById('docxCount');
+  const zipChip   = document.getElementById('zipCount');
+  if (files.length > 0) {
+    breakdown.style.display = 'flex';
+    pdfChip.textContent  = `📄 ${pdfFiles.length} PDF`;  pdfChip.style.display  = pdfFiles.length  ? 'inline-block' : 'none';
+    docxChip.textContent = `📝 ${docxFiles.length} Word`; docxChip.style.display = docxFiles.length ? 'inline-block' : 'none';
+    zipChip.textContent  = `🗜 ${zipFiles.length} ZIP`;   zipChip.style.display  = zipFiles.length  ? 'inline-block' : 'none';
+  } else { breakdown.style.display = 'none'; }
+  checkReady();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('over');
+  handleFiles(e.dataTransfer.files);
+}
+
+function checkReady() {
+  document.getElementById('processBtn').disabled = !(document.getElementById('role').value && files.length > 0);
+}
+
+// ── Utility: safely normalise a backend response ──────────────────────────────
+function _normaliseResponse(data) {
+  if (!data || typeof data !== 'object') {
+    return { candidates: [], duplicateCards: [], errorCards: [] };
+  }
+
+  let candidates = [];
+  if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+    candidates = data.candidates;
+  } else if (Array.isArray(data.results) && data.results.length > 0) {
+    candidates = data.results.filter(r => !r.isDuplicate && !r.duplicate);
+  }
+
+  let duplicateCards = [];
+  if (Array.isArray(data.duplicateCards)) {
+    duplicateCards = data.duplicateCards;
+  } else if (Array.isArray(data.duplicates)) {
+    duplicateCards = data.duplicates;
+  } else if (Array.isArray(data.results)) {
+    duplicateCards = data.results.filter(r => r.isDuplicate || r.duplicate);
+  }
+
+  let errorCards = [];
+  if (Array.isArray(data.errorCards)) {
+    errorCards = data.errorCards;
+  } else if (Array.isArray(data.errors)) {
+    errorCards = data.errors;
+  } else if (Array.isArray(data.failedFiles)) {
+    errorCards = data.failedFiles.map(f => typeof f === 'string' ? { fileName: f, error: 'Processing failed' } : f);
+  }
+
+  candidates = candidates.map(c => ({
+    name               : c.name || c.candidateName || 'Unknown Candidate',
+    email              : c.email || c.candidateEmail || '',
+    role               : c.role || '',
+    score              : typeof c.score === 'number' ? c.score : (typeof c.totalScore === 'number' ? c.totalScore : 0),
+    status             : c.status || (c.recommendation === 'ACCEPT' ? 'shortlisted' : 'rejected'),
+    recommendation     : c.recommendation || c.decision || (c.status === 'shortlisted' ? 'ACCEPT' : 'REJECT'),
+    hiringConfidence   : c.hiringConfidence || c.confidence || 'Medium',
+    semanticScore      : c.semanticScore  ?? c.semantic_score  ?? null,
+    keywordScore       : c.keywordScore   ?? c.keyword_score   ?? null,
+    dimensionScore     : c.dimensionScore ?? c.dimension_score ?? null,
+    matchedKeywords    : Array.isArray(c.matchedKeywords)  ? c.matchedKeywords  : (Array.isArray(c.matched_keywords)  ? c.matched_keywords  : []),
+    missingKeywords    : Array.isArray(c.missingKeywords)  ? c.missingKeywords  : (Array.isArray(c.missing_keywords)  ? c.missing_keywords  : (Array.isArray(c.missingSkills) ? c.missingSkills : [])),
+    strengths          : Array.isArray(c.strengths)  ? c.strengths  : (Array.isArray(c.strongPoints)  ? c.strongPoints  : []),
+    weaknesses         : Array.isArray(c.weaknesses) ? c.weaknesses : [],
+    riskFactors        : Array.isArray(c.riskFactors) ? c.riskFactors : [],
+    interviewRound     : c.interviewRound || c.interview_round || '',
+    scoreSummary       : c.scoreSummary || c.summary || c.evaluation || '',
+    dimensions         : (c.dimensions && typeof c.dimensions === 'object') ? c.dimensions : {},
+    dimensionReasons   : (c.dimensionReasons && typeof c.dimensionReasons === 'object') ? c.dimensionReasons : {},
+    resumeFile         : c.resumeFile || c.resume_file || c.filePath || null,
+  }));
+
+  duplicateCards = duplicateCards.map(c => ({
+    name               : c.name || c.candidateName || c.fileName || 'Unknown',
+    email              : c.email || c.candidateEmail || '',
+    role               : c.role || '',
+    score              : typeof c.score === 'number' ? c.score : (typeof c.totalScore === 'number' ? c.totalScore : null),
+    status             : c.status || 'duplicate',
+    recommendation     : c.recommendation || c.decision || 'DUPLICATE',
+    hiringConfidence   : c.hiringConfidence || c.confidence || '—',
+    semanticScore      : c.semanticScore  ?? c.semantic_score  ?? null,
+    keywordScore       : c.keywordScore   ?? c.keyword_score   ?? null,
+    dimensionScore     : c.dimensionScore ?? c.dimension_score ?? null,
+    matchedKeywords    : Array.isArray(c.matchedKeywords)  ? c.matchedKeywords  : [],
+    missingKeywords    : Array.isArray(c.missingKeywords)  ? c.missingKeywords  : (Array.isArray(c.missingSkills) ? c.missingSkills : []),
+    strengths          : Array.isArray(c.strengths)   ? c.strengths   : [],
+    weaknesses         : Array.isArray(c.weaknesses)  ? c.weaknesses  : [],
+    riskFactors        : Array.isArray(c.riskFactors) ? c.riskFactors : [],
+    scoreSummary       : c.scoreSummary || c.summary || '',
+    dimensions         : (c.dimensions && typeof c.dimensions === 'object') ? c.dimensions : {},
+    dimensionReasons   : (c.dimensionReasons && typeof c.dimensionReasons === 'object') ? c.dimensionReasons : {},
+    resumeFile         : c.resumeFile || c.resume_file || c.filePath || null,
+    fileName           : c.fileName || c.name || '',
+  }));
+
+  errorCards = errorCards.map(e => ({
+    fileName : e.fileName || e.file || e.name || 'Unknown file',
+    error    : e.error || e.message || e.reason || 'Processing failed',
+    type     : e.type || e.errorType || 'UNKNOWN',
+  }));
+
+  return { candidates, duplicateCards, errorCards };
+}
+
+// ── Process & score ──────────────────────────────────────────────────────────
+function generateSessionId() {
+  const arr = new Uint8Array(8);
+  crypto.getRandomValues(arr);
+  return Array.from(arr).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function process() {
+  const role      = document.getElementById('role').value;
+  const threshold = parseInt(document.getElementById('threshold').value);
+  currentRole   = role;
+  liveThreshold = threshold;
+
+  cardIndex = 0;
+
+  document.getElementById('progress').style.display   = 'block';
+  document.getElementById('circularWrap').classList.add('visible');
+
+  _circ.displayed = 0;
+  _circ.target = 0;
+  updateCircularProgress(0);
+
+  document.getElementById('progressFile').textContent = '';
+  document.getElementById('progressMsg').textContent  = 'Starting upload…';
+  document.getElementById('progressPct').textContent  = '0%';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('processBtn').disabled      = true;
+
+  allCandidates = [];
+  document.getElementById('candidatesList').innerHTML = '';
+  document.getElementById('results').style.display    = 'none';
+  document.getElementById('errorBanner').style.display = 'none';
+  document.getElementById('dupBanner').style.display   = 'none';
+  document.getElementById('errorList').innerHTML       = '';
+  document.getElementById('dupList').innerHTML         = '';
+
+  const BATCH = 5;
+  let allNew = [], allDups = [], allErrs = [];
+
+  for (let i = 0; i < files.length; i += BATCH) {
+    const batch  = files.slice(i, i + BATCH);
+    const hasZip = batch.some(f => /\.zip$/i.test(f.name));
+    const sessionId = generateSessionId();
+    const form = new FormData();
+    form.append('role', role);
+    form.append('threshold', threshold);
+    form.append('sessionId', sessionId);
+    const endpoint = hasZip ? `${API}/upload-zip` : `${API}/upload-resumes`;
+    if (hasZip) { form.append('zipfile', batch[0]); }
+    else        { batch.forEach(f => form.append('resumes', f, f.name)); }
+
+    const poller = startProgressPolling(sessionId);
+
+    try {
+      const res = await authFetch(endpoint, { method:'POST', body:form });
+
+      poller.stop();
+
+      if (!res) break;
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch(jsonErr) {
+        console.error('[process] JSON parse error:', jsonErr);
+        batch.forEach(f => allErrs.push({ fileName: f.name, error: 'Invalid server response', type: 'JSON_PARSE' }));
+        continue;
+      }
+
+      if (!res.ok) {
+        const errMsg = data.error || data.message || `Server error ${res.status}`;
+        console.error('[process] Server error:', errMsg, data);
+        batch.forEach(f => allErrs.push({ fileName: f.name, error: errMsg, type: 'SERVER_ERROR' }));
+        continue;
+      }
+
+      backendAvailable = true;
+
+      const { candidates, duplicateCards, errorCards } = _normaliseResponse(data);
+      allNew.push(...candidates);
+      allDups.push(...duplicateCards);
+      allErrs.push(...errorCards);
+
+      const batchEnd = Math.min(i + BATCH, files.length);
+      const pct = Math.round((batchEnd / files.length) * 100);
+      try {
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressPct').textContent  = pct + '%';
+        document.getElementById('progressMsg').textContent  = `AI scoring ${batchEnd} of ${files.length} resumes…`;
+        document.getElementById('progressFile').textContent = '';
+        updateCircularProgress(pct);
+      } catch(domErr) {
+        console.warn('[process] Progress DOM error:', domErr);
+      }
+
+    } catch(fetchErr) {
+      poller.stop();
+      console.warn('[process] Fetch error, using demo fallback:', fetchErr);
+
+      batch.forEach((f, j) => {
+        const sem   = Math.floor(Math.random()*40)+50;
+        const kw    = Math.floor(Math.random()*40)+45;
+        const dim   = Math.floor(Math.random()*40)+40;
+        const score = Math.round(0.45*sem + 0.35*kw + 0.20*dim);
+        const demoDims = {
+          roleRelevance:Math.min(100,sem+5),technicalSkills:Math.min(100,kw+5),domainKnowledge:sem-5,
+          experienceDepth:Math.floor(Math.random()*40)+50,experienceBreadth:Math.floor(Math.random()*40)+40,
+          educationalQual:Math.floor(Math.random()*30)+60,certifications:Math.floor(Math.random()*50)+30,
+          leadershipCap:Math.floor(Math.random()*40)+40,problemSolving:Math.floor(Math.random()*30)+55,
+          businessImpact:Math.floor(Math.random()*40)+45,communicationInd:Math.floor(Math.random()*30)+60,
+          stabilityContinu:Math.floor(Math.random()*30)+60,growthTrajectory:Math.floor(Math.random()*30)+55,
+          culturalFit:Math.floor(Math.random()*30)+60,innovationLearning:Math.floor(Math.random()*40)+45,
+          toolPlatform:kw,globalExposure:Math.floor(Math.random()*40)+30,complianceGov:Math.floor(Math.random()*40)+30,
+          deliveryMethod:Math.floor(Math.random()*40)+50,resumeQuality:Math.floor(Math.random()*30)+65,
+        };
+        allNew.push({
+          name              : f.name.replace(/\.(pdf|docx|doc|zip)$/i,''),
+          email             : `candidate${i+j}@test.com`,
+          role              : role,
+          score,
+          status            : score>=threshold?'shortlisted':'rejected',
+          semanticScore     : sem,
+          keywordScore      : kw,
+          dimensionScore    : dim,
+          recommendation    : score>=threshold?'ACCEPT':'REJECT',
+          hiringConfidence  : score>=75?'High':score>=60?'Medium':'Low',
+          matchedKeywords   : ['python','react','docker','sql','azure'].slice(0,Math.floor(Math.random()*3)+2),
+          missingKeywords   : ['kubernetes','terraform'].slice(0,Math.floor(Math.random()*2)+1),
+          strengths         : ['Strong technical background','Good project experience','Relevant domain knowledge'],
+          weaknesses        : ['Limited certifications','No global exposure'],
+          riskFactors       : score<60?['Score below threshold','Manual review recommended']:[],
+          interviewRound    : score>=threshold?'Technical Round 1':'Reject at Screening',
+          scoreSummary      : 'Demo mode — connect backend for real AI evaluation.',
+          dimensions        : demoDims,
+          dimensionReasons  : {},
+          resumeFile        : null,
+        });
+      });
+
+      const pct = Math.min(100, Math.round(((i+BATCH)/files.length)*100));
+      try {
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressPct').textContent  = pct + '%';
+        document.getElementById('progressMsg').textContent  = `AI scoring ${Math.min(i+BATCH,files.length)} of ${files.length} resumes…`;
+        document.getElementById('progressFile').textContent = '';
+        updateCircularProgress(pct);
+      } catch(domErr) { /* non-fatal */ }
+
+      await new Promise(r => setTimeout(r, 200));
+    }
+  }
+
+  allCandidates = allNew;
+  liveThreshold = threshold;
+
+  try {
+    document.getElementById('liveThreshold').value           = threshold;
+    document.getElementById('liveThreshDisplay').textContent = threshold;
+  } catch(e) { /* non-fatal */ }
+
+  try {
+    showResults(allNew, allDups, allErrs, threshold);
+  } catch(renderErr) {
+    console.error('[process] showResults error:', renderErr);
+    try {
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('progressMsg').textContent = '⚠️ Rendering error — check console';
+    } catch(e) { /* last-resort */ }
+  }
+}
+
+// ── Live threshold ────────────────────────────────────────────────────────────
+function onLiveThresholdInput(val) {
+  const t = parseInt(val);
+  liveThreshold = t;
+  document.getElementById('liveThreshDisplay').textContent = t;
+  applyThresholdClientSide(t);
+  clearTimeout(debounceTimer);
+  if (backendAvailable && currentRole) debounceTimer = setTimeout(() => syncThresholdWithServer(t), 600);
+}
+
+function applyThresholdClientSide(t) {
+  let accepted = 0, rejected = 0;
+  allCandidates.forEach((c, idx) => {
+    const wasAccepted = c.recommendation === 'ACCEPT' || c.status === 'shortlisted';
+    const nowAccepted = c.score >= t;
+    c.recommendation = nowAccepted ? 'ACCEPT' : 'REJECT';
+    c.status         = nowAccepted ? 'shortlisted' : 'rejected';
+    if (nowAccepted) accepted++; else rejected++;
+    const card = document.getElementById(`card-${idx}`);
+    const decisionEl = document.getElementById(`decision-${idx}`);
+    const circleEl   = document.getElementById(`circle-${idx}`);
+    const vsThreshEl = document.getElementById(`vsthresh-${idx}`);
+    if (!card) return;
+    if (nowAccepted !== wasAccepted) {
+      card.classList.remove('accepted','rejected','flip-accept','flip-reject');
+      void card.offsetWidth;
+      card.classList.add(nowAccepted ? 'accepted' : 'rejected');
+      card.classList.add(nowAccepted ? 'flip-accept' : 'flip-reject');
+    } else {
+      card.classList.toggle('accepted',  nowAccepted);
+      card.classList.toggle('rejected', !nowAccepted);
+    }
+    if (decisionEl) { decisionEl.textContent = nowAccepted ? 'ACCEPT' : 'REJECT'; decisionEl.className = `decision ${nowAccepted ? 'ACCEPT' : 'REJECT'}`; }
+    const color = scoreColor(c.score);
+    if (circleEl) { circleEl.style.borderColor = color; circleEl.style.color = color; }
+    if (vsThreshEl) {
+      const diff = c.score - t;
+      vsThreshEl.className   = `score-vs-threshold ${nowAccepted ? 'score-above' : 'score-below'}`;
+      vsThreshEl.textContent = nowAccepted ? `+${diff} above` : `${diff} below`;
+    }
+  });
+  document.getElementById('rAccept').textContent         = accepted;
+  document.getElementById('rReject').textContent         = rejected;
+  document.getElementById('liveBadgeAccept').textContent = `${accepted} ACCEPT`;
+  document.getElementById('liveBadgeReject').textContent = `${rejected} REJECT`;
+}
+
+async function syncThresholdWithServer(t) {
+  const loader = document.getElementById('threshReloading');
+  loader.classList.add('active');
+  try {
+    const res = await authFetch(`${API}/reapply-threshold`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role:currentRole,threshold:t}) });
+    if (!res) return;
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.candidates?.length) {
+      data.candidates.forEach((serverC, idx) => {
+        if (allCandidates[idx]) {
+          allCandidates[idx].recommendation = serverC.recommendation;
+          allCandidates[idx].status         = serverC.status;
+          if (serverC.missingSkills && !serverC.missingKeywords) allCandidates[idx].missingKeywords = serverC.missingSkills;
+        }
+      });
+    }
+  } catch { }
+  finally { loader.classList.remove('active'); }
+}
+
+// ── Render results ────────────────────────────────────────────────────────────
+function showResults(newCandidates, dupCards, errCards, threshold) {
+  newCandidates = Array.isArray(newCandidates) ? newCandidates : [];
+  dupCards      = Array.isArray(dupCards)      ? dupCards      : [];
+  errCards      = Array.isArray(errCards)      ? errCards      : [];
+  threshold     = typeof threshold === 'number' ? threshold : liveThreshold;
+
+  const accepted = newCandidates.filter(d =>
+    d.recommendation === 'ACCEPT' || d.status === 'shortlisted'
+  ).length;
+  const rejected  = newCandidates.length - accepted;
+  const avgScore  = newCandidates.length
+    ? Math.round(newCandidates.reduce((s,c) => s + (typeof c.score === 'number' ? c.score : 0), 0) / newCandidates.length)
+    : 0;
+
+  try { document.getElementById('rTotal').textContent      = newCandidates.length; } catch(e) {}
+  try { document.getElementById('rAccept').textContent     = accepted;             } catch(e) {}
+  try { document.getElementById('rReject').textContent     = rejected;             } catch(e) {}
+  try { document.getElementById('rDuplicates').textContent = dupCards.length;      } catch(e) {}
+  try { document.getElementById('rAvgScore').textContent   = newCandidates.length ? avgScore : '—'; } catch(e) {}
+  try { document.getElementById('liveBadgeAccept').textContent = `${accepted} ACCEPT`; } catch(e) {}
+  try { document.getElementById('liveBadgeReject').textContent = `${rejected} REJECT`; } catch(e) {}
+
+  try {
+    document.getElementById('progressMsg').textContent = '✅ Done! Enterprise AI evaluation complete.';
+    updateCircularProgress(100);
+  } catch(e) {}
+
+  try {
+    sessionStorage.setItem('lastResults', JSON.stringify({
+      candidates : newCandidates,
+      dupCards   : dupCards,
+      errCards   : errCards,
+      threshold  : threshold,
+      role       : currentRole,
+    }));
+  } catch(e) { /* non-fatal if storage full */ }
+
+  try { document.getElementById('results').style.display = 'block'; } catch(e) {}
+
+  try {
+    document.getElementById('sendEmailsBar').style.display =
+      (newCandidates.length > 0) ? 'flex' : 'none';
+  } catch(e) {}
+
+  try {
+    if (errCards.length > 0) {
+      document.getElementById('errorBanner').style.display = 'block';
+      document.getElementById('errorList').innerHTML = errCards.map(e =>
+        `<li><b>${escHtml(e.fileName || e.file || 'Unknown')}</b> — ${escHtml(e.error || 'Processing failed')} <span style="color:#555;font-size:10px">[${escHtml(e.type||'UNKNOWN')}]</span></li>`
+      ).join('');
+    } else {
+      document.getElementById('errorBanner').style.display = 'none';
+    }
+  } catch(e) { console.warn('[showResults] errorBanner render error:', e); }
+
+  try {
+    if (dupCards.length > 0) {
+      document.getElementById('dupBanner').style.display = 'block';
+      document.getElementById('dupList').innerHTML = dupCards.map(d =>
+        `<li><b>${escHtml(d.name || d.fileName)}</b> — already scored ${d.score != null ? `(${d.score}/100)` : ''}</li>`
+      ).join('');
+    } else {
+      document.getElementById('dupBanner').style.display = 'none';
+    }
+  } catch(e) { console.warn('[showResults] dupBanner render error:', e); }
+
+  try {
+    newCandidates.sort((a, b) => (typeof b.score === 'number' ? b.score : 0) - (typeof a.score === 'number' ? a.score : 0));
+  } catch(e) {}
+
+  const list = document.getElementById('candidatesList');
+  try { list.innerHTML = ''; } catch(e) {}
+
+  newCandidates.forEach((c, i) => {
+    try {
+      const div = document.createElement('div');
+      div.innerHTML = buildCard(c, i, threshold);
+      const card = div.firstElementChild;
+      if (card) list.appendChild(card);
+    } catch(cardErr) {
+      console.warn(`[showResults] Card ${i} render error:`, cardErr, c);
+      try {
+        const fallback = document.createElement('div');
+        fallback.className = 'candidate-card rejected';
+        fallback.style.padding = '16px 22px';
+        fallback.innerHTML = `<div style="color:#ff4d6d;font-size:13px">⚠️ Could not render card for <b>${escHtml(c.name || 'Unknown')}</b> (score: ${c.score ?? '—'})</div>`;
+        list.appendChild(fallback);
+      } catch(e) {}
+    }
+  });
+
+  dupCards.forEach((c, di) => {
+    try {
+      const uid = `dup-${di}`;
+      const div = document.createElement('div');
+      div.innerHTML = buildDuplicateCard(c, uid, threshold);
+      const card = div.firstElementChild;
+      if (card) list.appendChild(card);
+    } catch(dupErr) {
+      console.warn(`[showResults] Duplicate card ${di} render error:`, dupErr, c);
+      try {
+        const fallback = document.createElement('div');
+        fallback.className = 'candidate-card duplicate-card';
+        fallback.style.padding = '16px 22px';
+        fallback.innerHTML = `<div style="color:#ffbe0b;font-size:13px">🔁 Duplicate: <b>${escHtml(c.name || c.fileName || 'Unknown')}</b></div>`;
+        list.appendChild(fallback);
+      } catch(e) {}
+    }
+  });
+
+  try { document.getElementById('processBtn').disabled = false; } catch(e) {}
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(str) {
+  return String(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+}
+
+// ── Dimension metadata ────────────────────────────────────────────────────────
+const DIM_META = {
+  roleRelevance      : { label:'Role Relevance',        weight:12, curve:'sigmoid' },
+  technicalSkills    : { label:'Technical Skills',      weight:10, curve:'relu'    },
+  domainKnowledge    : { label:'Domain Knowledge',      weight: 8, curve:'sigmoid' },
+  experienceDepth    : { label:'Experience Depth',      weight: 8, curve:'scurve'  },
+  experienceBreadth  : { label:'Experience Breadth',    weight: 5, curve:'relu'    },
+  educationalQual    : { label:'Education',             weight: 4, curve:'relu'    },
+  certifications     : { label:'Certifications',        weight: 4, curve:'relu'    },
+  leadershipCap      : { label:'Leadership',            weight: 6, curve:'scurve'  },
+  problemSolving     : { label:'Problem Solving',       weight: 6, curve:'relu'    },
+  businessImpact     : { label:'Business Impact',       weight: 8, curve:'scurve'  },
+  communicationInd   : { label:'Communication',         weight: 4, curve:'sigmoid' },
+  stabilityContinu   : { label:'Stability',             weight: 4, curve:'tanh'    },
+  growthTrajectory   : { label:'Growth Trajectory',     weight: 5, curve:'scurve'  },
+  culturalFit        : { label:'Cultural Fit',          weight: 3, curve:'tanh'    },
+  innovationLearning : { label:'Innovation & Learning', weight: 3, curve:'sigmoid' },
+  toolPlatform       : { label:'Tools & Platforms',     weight: 2, curve:'relu'    },
+  globalExposure     : { label:'Global Exposure',       weight: 2, curve:'sigmoid' },
+  complianceGov      : { label:'Compliance & Gov.',     weight: 1, curve:'tanh'    },
+  deliveryMethod     : { label:'Delivery Methodology',  weight: 1, curve:'relu'    },
+  resumeQuality      : { label:'Resume Quality',        weight: 4, curve:'tanh'    },
+};
+
+function curveClass(c) { return {sigmoid:'cb-sigmoid',scurve:'cb-scurve',tanh:'cb-tanh',relu:'cb-relu'}[c]||'cb-relu'; }
+function curveLabel(c) { return {sigmoid:'Sigmoid',scurve:'S-Curve',tanh:'Tanh',relu:'ReLU'}[c]||c; }
+function scoreColor(s) { return s>=75?'#00ff88':s>=60?'#ffbe0b':'#ff4d6d'; }
+function miniBarColor(s) {
+  if (s>=75) return 'linear-gradient(90deg,#00ff88,#00cc66)';
+  if (s>=50) return 'linear-gradient(90deg,#ffbe0b,#e6a800)';
+  return 'linear-gradient(90deg,#ff4d6d,#cc2244)';
+}
+
+function buildDimTable(dims, reasons) {
+  if (!dims || typeof dims !== 'object' || Object.keys(dims).length === 0)
+    return '<tr><td colspan="5" style="color:#555;padding:12px 0">No dimension data available</td></tr>';
+  return Object.entries(DIM_META).map(([key, meta]) => {
+    const raw    = dims[key];
+    const val    = raw != null ? raw : '—';
+    const reason = (reasons && reasons[key]) ? reasons[key] : '';
+    const bar    = raw != null ? `<div class="mini-bar-wrap"><div class="mini-bar" style="width:${val}%;background:${miniBarColor(val)}"></div></div>` : '';
+    return `<tr>
+      <td style="color:#aaa;font-weight:500;min-width:140px">${meta.label}</td>
+      <td style="text-align:center;color:#555">${meta.weight}%</td>
+      <td><span class="curve-badge ${curveClass(meta.curve)}">${curveLabel(meta.curve)}</span></td>
+      <td><span style="color:${raw!=null?scoreColor(raw):'#555'};font-weight:bold">${val}</span>${bar}</td>
+      <td style="color:#666;font-size:11px;font-style:italic;min-width:200px">${escHtml(reason)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function buildViewResumeBtn(resumeFile) {
+  if (!resumeFile) return '';
+  const base = API.replace(/\/api$/, '');
+  const url  = base + resumeFile;
+  return `<a class="btn-view-resume" href="${escHtml(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 View Resume</a>`;
+}
+
+// ── Role badge HTML helper ────────────────────────────────────────────────────
+function buildRoleBadge(candidateRole) {
+  // Use role from candidate object first, fall back to currentRole in scope, then fallback text
+  const roleLabel = (candidateRole && candidateRole.trim()) || (currentRole && currentRole.trim()) || '';
+  const display   = roleLabel || 'Role Not Available';
+  const dotColor  = roleLabel ? '#7B61FF' : '#444';
+  const textColor = roleLabel ? '#a78bfa' : '#555';
+  const bgColor   = roleLabel ? 'rgba(123,97,255,0.10)' : 'rgba(255,255,255,0.04)';
+  const borderClr = roleLabel ? 'rgba(123,97,255,0.22)' : 'rgba(255,255,255,0.08)';
+  return `<span class="cc-role-badge" style="background:${bgColor};border-color:${borderClr};color:${textColor}">
+    <span class="cc-role-badge-dot" style="background:${dotColor}"></span><span style="color:#666;font-weight:normal">Applied Role:</span> ${escHtml(display)}
+  </span>`;
+}
+
+// ── buildCard — aligned cc-right with Applied Role display ───────────────────
+function buildCard(c, idx, threshold) {
+  const decision = c.recommendation || (c.status === 'shortlisted' ? 'ACCEPT' : 'REJECT');
+  const conf     = c.hiringConfidence || 'Medium';
+  const color    = scoreColor(c.score);
+  const dims     = c.dimensions && typeof c.dimensions === 'object' ? c.dimensions : null;
+  const semScore = c.semanticScore  ?? '—';
+  const kwScore  = c.keywordScore   ?? '—';
+  const dimScore = c.dimensionScore ?? '—';
+  const t        = typeof threshold === 'number' ? threshold : liveThreshold;
+  const diff     = typeof c.score === 'number' ? c.score - t : 0;
+  const dimRows  = buildDimTable(dims, c.dimensionReasons);
+  const missingArr   = Array.isArray(c.missingKeywords) ? c.missingKeywords : (Array.isArray(c.missingSkills) ? c.missingSkills : []);
+  const matchedTags  = (Array.isArray(c.matchedKeywords) ? c.matchedKeywords : []).map(k => `<span class="tag tag-match">✓ ${escHtml(k)}</span>`).join('');
+  const missingTags  = missingArr.map(k => `<span class="tag tag-miss">✗ ${escHtml(k)}</span>`).join('');
+  const strengthArr  = Array.isArray(c.strengths) ? c.strengths : (Array.isArray(c.strongPoints) ? c.strongPoints : []);
+  const strengthTags = strengthArr.map(s => `<span class="tag tag-strength">★ ${escHtml(s)}</span>`).join('');
+  const weakTags     = (Array.isArray(c.weaknesses) ? c.weaknesses : []).map(w => `<span class="tag tag-weak">△ ${escHtml(w)}</span>`).join('');
+  const riskTags     = (Array.isArray(c.riskFactors) ? c.riskFactors : []).map(r => `<span class="tag tag-risk">⚠ ${escHtml(r)}</span>`).join('');
+  const summary      = c.scoreSummary || c.summary || '';
+  const viewBtn      = buildViewResumeBtn(c.resumeFile);
+  const roleBadge    = buildRoleBadge(c.role);
+
+  return `
+  <div class="candidate-card ${decision==='ACCEPT'?'accepted':'rejected'}" id="card-${idx}">
+    <div class="cc-header" onclick="toggleCard(${idx})">
+
+      <!-- LEFT: avatar + name + email + role badge -->
+      <div class="cc-left">
+        <div class="cc-avatar">👤</div>
+        <div>
+          <div class="cc-name">${escHtml(c.name)}</div>
+          <div class="cc-email">${escHtml(c.email)}</div>
+          ${roleBadge}
+        </div>
+      </div>
+
+      <!-- RIGHT: view-resume btn | score block | decision+confidence block | expand -->
+      <div class="cc-right">
+        ${viewBtn}
+
+        <!-- Score circle + above/below label -->
+        <div class="cc-score-block">
+          <div class="score-circle" id="circle-${idx}" style="border-color:${color};color:${color}">
+            <div class="sc-num">${c.score}</div>
+            <div class="sc-lbl">/ 100</div>
+          </div>
+          <div id="vsthresh-${idx}" class="score-vs-threshold ${decision==='ACCEPT'?'score-above':'score-below'}">
+            ${decision==='ACCEPT'?'+'+diff:diff} ${decision==='ACCEPT'?'above':'below'}
+          </div>
+        </div>
+
+        <!-- Decision badge + confidence badge stacked -->
+        <div class="cc-decision-block">
+          <span class="decision ${decision}" id="decision-${idx}">${decision}</span>
+          <span class="confidence ${conf}">${conf} Confidence</span>
+        </div>
+
+        <span class="expand-btn">▼</span>
+      </div>
+
+    </div>
+    <div class="score-pills">
+      <div class="sp" style="background:rgba(0,229,255,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Semantic</span><span class="sp-val" style="color:#00e5ff;margin-left:6px">${semScore}</span></div>
+      <div class="sp" style="background:rgba(123,97,255,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Keyword</span><span class="sp-val" style="color:#7B61FF;margin-left:6px">${kwScore}</span></div>
+      <div class="sp" style="background:rgba(0,255,136,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Dimension</span><span class="sp-val" style="color:#00ff88;margin-left:6px">${dimScore}</span></div>
+      ${c.interviewRound?`<span class="interview-badge">📋 ${escHtml(c.interviewRound)}</span>`:''}
+    </div>
+    <div class="cc-detail" id="detail-${idx}">
+      <div class="detail-cols">
+        <div class="detail-box" style="grid-column:1 / span 2">
+          <div class="detail-box-title">📊 20-Dimension Enterprise Breakdown</div>
+          <table class="dim-table"><thead><tr><th>Dimension</th><th style="text-align:center">Weight</th><th>Curve</th><th>Raw Score</th><th>Reason</th></tr></thead><tbody>${dimRows}</tbody></table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="detail-box"><div class="detail-box-title">🔑 Matched Keywords</div><div class="tags">${matchedTags||'<span style="color:#555;font-size:12px">None detected</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">❌ Missing Keywords</div><div class="tags">${missingTags||'<span style="color:#00ff88;font-size:12px">All keywords matched</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">✅ Strengths</div><div class="tags">${strengthTags||'<span style="color:#555;font-size:12px">—</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">⚠ Weaknesses &amp; Risks</div><div class="tags">${weakTags}${riskTags}${!weakTags&&!riskTags?'<span style="color:#555;font-size:12px">None flagged</span>':''}</div></div>
+        </div>
+      </div>
+      ${summary?`<div class="detail-box" style="margin-top:0"><div class="detail-box-title">💬 AI Evaluation Summary</div><div class="summary-text">${escHtml(summary)}</div></div>`:''}
+    </div>
+  </div>`;
+}
+
+// ── buildDuplicateCard — same alignment + Applied Role ───────────────────────
+function buildDuplicateCard(c, uid, threshold) {
+  const decision = c.recommendation || (c.status === 'shortlisted' ? 'ACCEPT' : 'REJECT');
+  const conf     = c.hiringConfidence || '—';
+  const color    = c.score != null ? scoreColor(c.score) : '#ffbe0b';
+  const dims     = c.dimensions && typeof c.dimensions === 'object' ? c.dimensions : null;
+  const dimRows  = buildDimTable(dims, c.dimensionReasons);
+  const missingArr   = Array.isArray(c.missingKeywords) ? c.missingKeywords : (Array.isArray(c.missingSkills) ? c.missingSkills : []);
+  const matchedTags  = (Array.isArray(c.matchedKeywords) ? c.matchedKeywords : []).map(k => `<span class="tag tag-match">✓ ${escHtml(k)}</span>`).join('');
+  const missingTags  = missingArr.map(k => `<span class="tag tag-miss">✗ ${escHtml(k)}</span>`).join('');
+  const strengthArr  = Array.isArray(c.strengths) ? c.strengths : (Array.isArray(c.strongPoints) ? c.strongPoints : []);
+  const strengthTags = strengthArr.map(s => `<span class="tag tag-strength">★ ${escHtml(s)}</span>`).join('');
+  const weakTags     = (Array.isArray(c.weaknesses) ? c.weaknesses : []).map(w => `<span class="tag tag-weak">△ ${escHtml(w)}</span>`).join('');
+  const riskTags     = (Array.isArray(c.riskFactors) ? c.riskFactors : []).map(r => `<span class="tag tag-risk">⚠ ${escHtml(r)}</span>`).join('');
+  const summary      = c.scoreSummary || c.summary || '';
+  const viewBtn      = buildViewResumeBtn(c.resumeFile);
+  const roleBadge    = buildRoleBadge(c.role);
+
+  return `
+  <div class="candidate-card duplicate-card" id="card-${uid}">
+    <div class="cc-header" onclick="toggleCard('${uid}')">
+
+      <!-- LEFT: avatar + name + email + role badge -->
+      <div class="cc-left">
+        <div class="cc-avatar" style="border-color:rgba(255,190,11,0.3)">👤</div>
+        <div>
+          <div class="cc-name">${escHtml(c.name||c.fileName||'Unknown')}</div>
+          <div class="cc-email">${escHtml(c.email||'')}</div>
+          ${roleBadge}
+        </div>
+      </div>
+
+      <!-- RIGHT: view-resume btn | score block | decision+confidence block | expand -->
+      <div class="cc-right">
+        ${viewBtn}
+
+        <!-- Score circle + already-scored label -->
+        <div class="cc-score-block">
+          <div class="score-circle" style="border-color:${color};color:${color}">
+            <div class="sc-num">${c.score ?? '—'}</div>
+            <div class="sc-lbl">/ 100</div>
+          </div>
+          <div class="score-vs-threshold" style="color:#ffbe0b">already scored</div>
+        </div>
+
+        <!-- Decision + confidence stacked -->
+        <div class="cc-decision-block">
+          <span class="decision DUPLICATE">DUPLICATE</span>
+          ${conf !== '—' ? `<span class="confidence ${conf}">${conf} Confidence</span>` : ''}
+        </div>
+
+        <span class="expand-btn">▼</span>
+      </div>
+
+    </div>
+    <div class="score-pills">
+      <div class="sp" style="background:rgba(0,229,255,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Semantic</span><span class="sp-val" style="color:#00e5ff;margin-left:6px">${c.semanticScore??'—'}</span></div>
+      <div class="sp" style="background:rgba(123,97,255,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Keyword</span><span class="sp-val" style="color:#7B61FF;margin-left:6px">${c.keywordScore??'—'}</span></div>
+      <div class="sp" style="background:rgba(0,255,136,0.06);border-radius:6px;padding:4px 10px"><span class="sp-label">Dimension</span><span class="sp-val" style="color:#00ff88;margin-left:6px">${c.dimensionScore??'—'}</span></div>
+      <span style="padding:5px 12px;border-radius:6px;font-size:11px;font-weight:bold;background:rgba(255,190,11,0.08);color:#ffbe0b;border:1px solid rgba(255,190,11,0.15)">🔁 Already in database</span>
+    </div>
+    <div class="cc-detail" id="detail-${uid}">
+      <div class="detail-cols">
+        <div class="detail-box" style="grid-column:1 / span 2">
+          <div class="detail-box-title">📊 20-Dimension Enterprise Breakdown</div>
+          <table class="dim-table"><thead><tr><th>Dimension</th><th style="text-align:center">Weight</th><th>Curve</th><th>Raw Score</th><th>Reason</th></tr></thead><tbody>${dimRows}</tbody></table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="detail-box"><div class="detail-box-title">🔑 Matched Keywords</div><div class="tags">${matchedTags||'<span style="color:#555;font-size:12px">None detected</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">❌ Missing Keywords</div><div class="tags">${missingTags||'<span style="color:#00ff88;font-size:12px">All keywords matched</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">✅ Strengths</div><div class="tags">${strengthTags||'<span style="color:#555;font-size:12px">—</span>'}</div></div>
+          <div class="detail-box"><div class="detail-box-title">⚠ Weaknesses &amp; Risks</div><div class="tags">${weakTags}${riskTags}${!weakTags&&!riskTags?'<span style="color:#555;font-size:12px">None flagged</span>':''}</div></div>
+        </div>
+      </div>
+      ${summary?`<div class="detail-box" style="margin-top:0"><div class="detail-box-title">💬 Previous Evaluation</div><div class="summary-text">${escHtml(summary)}</div></div>`:''}
+    </div>
+  </div>`;
+}
+
+// ── Email modal ───────────────────────────────────────────────────────────────
+function openEmailModal() {
+  const accepted = allCandidates.filter(c => c.recommendation==='ACCEPT' || c.status==='shortlisted');
+  const rejected = allCandidates.filter(c => c.recommendation==='REJECT' || c.status==='rejected');
+  const noEmail  = allCandidates.filter(c => !c.email || !c.email.includes('@'));
+  document.getElementById('emTotal').textContent   = allCandidates.length;
+  document.getElementById('emAccept').textContent  = accepted.length;
+  document.getElementById('emReject').textContent  = rejected.length;
+  document.getElementById('emNoEmail').textContent = noEmail.length;
+  const sorted = [...accepted, ...rejected];
+  document.getElementById('emailList').innerHTML = sorted.map((c, i) => {
+    const isAccepted = c.recommendation==='ACCEPT' || c.status==='shortlisted';
+    const hasEmail   = c.email && c.email.includes('@');
+    return `<div class="email-row ${hasEmail ? 'pending' : 'failed'}" id="erow-${i}">
+      <span class="er-icon">${hasEmail ? '📧' : '⚠️'}</span>
+      <span class="er-name">${escHtml(c.name)}</span>
+      <span class="er-email">${escHtml(c.email||'—')}</span>
+      <span class="er-type ${isAccepted?'accept':'reject'}">${isAccepted?'ACCEPT':'REJECT'}</span>
+      <span class="er-status wait" id="estatus-${i}">${hasEmail ? 'Pending' : 'No email'}</span>
+    </div>`;
+  }).join('');
+  window._emailSorted = sorted;
+  document.getElementById('emailSendBtn').disabled      = false;
+  document.getElementById('emailSendBtn').textContent   = '📨 Send All Emails';
+  document.getElementById('emailCancelBtn').textContent = 'Cancel';
+  document.getElementById('emailModal').classList.add('open');
+}
+
+function closeEmailModal() { document.getElementById('emailModal').classList.remove('open'); }
+
+async function sendEmails() {
+  const sendBtn   = document.getElementById('emailSendBtn');
+  const cancelBtn = document.getElementById('emailCancelBtn');
+  sendBtn.disabled = true; sendBtn.textContent = '⏳ Sending…'; cancelBtn.textContent = 'Close';
+  const sorted = window._emailSorted || allCandidates;
+  sorted.forEach((c, i) => {
+    const el = document.getElementById(`estatus-${i}`);
+    if (el && c.email?.includes('@')) { el.className = 'er-status wait'; el.innerHTML = '<span class="spinner-inline"></span>'; }
+  });
+  try {
+    const res = await authFetch(`${API}/send-emails`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        role: currentRole,
+        candidates: allCandidates.map(c => ({
+          name:c.name,email:c.email,score:c.score,status:c.status,
+          recommendation:c.recommendation,role:currentRole,
+          semanticScore:c.semanticScore,keywordScore:c.keywordScore,
+          hiringConfidence:c.hiringConfidence,weaknesses:c.weaknesses,
+          missingKeywords:c.missingKeywords || c.missingSkills || [],
+        })),
+      }),
+    });
+    if (!res) return;
+    const data = await res.json();
+    if (!res.ok) { showEmailError(data.error || 'Server error'); sendBtn.disabled = false; sendBtn.textContent = '📨 Retry'; return; }
+    const emailToIdx = {};
+    sorted.forEach((c, i) => { if (c.email) emailToIdx[c.email] = i; });
+    (data.results || []).forEach(r => {
+      const i = emailToIdx[r.email];
+      const rowEl = document.getElementById(`erow-${i}`); const statEl = document.getElementById(`estatus-${i}`);
+      if (!statEl) return;
+      if (r.sent) { statEl.className = 'er-status ok'; statEl.textContent = '✓ Sent'; if (rowEl) rowEl.classList.replace('pending','sent'); }
+      else        { statEl.className = 'er-status fail'; statEl.textContent = `✗ ${r.error||'Failed'}`; if (rowEl) rowEl.classList.replace('pending','failed'); }
+    });
+    sendBtn.textContent = `✅ Done — ${data.sent} sent, ${data.failed} failed`;
+    if (data.sent > 0) { const badge = document.getElementById('emailsSentBadge'); badge.textContent = `✅ ${data.sent} emails sent`; badge.style.display = 'block'; }
+  } catch {
+    sorted.forEach((c, i) => {
+      const rowEl = document.getElementById(`erow-${i}`); const statEl = document.getElementById(`estatus-${i}`);
+      if (!statEl) return;
+      if (c.email?.includes('@')) { statEl.className = 'er-status ok'; statEl.textContent = '✓ Demo sent'; if (rowEl) rowEl.classList.replace('pending','sent'); }
+    });
+    sendBtn.textContent = '✅ Demo mode — emails simulated';
+    const badge = document.getElementById('emailsSentBadge'); badge.textContent = '✅ Emails sent (demo)'; badge.style.display = 'block';
+  }
+}
+
+function showEmailError(msg) {
+  document.getElementById('emailList').insertAdjacentHTML('afterbegin', `
+    <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:8px;padding:14px 18px;font-size:13px;color:#ff4d6d;margin-bottom:8px">
+      ⚠️ <strong>Could not send emails:</strong> ${escHtml(msg)}
+      <br><span style="color:#555;font-size:12px;margin-top:4px;display:block">Check that SMTP_USER and SMTP_PASS are set in your .env file.</span>
+    </div>`);
+}
+
+function toggleCard(idx) {
+  const header = document.querySelector(`#card-${idx} .cc-header`);
+  const detail = document.getElementById(`detail-${idx}`);
+  if (!header || !detail) return;
+  const isOpen = detail.classList.contains('open');
+  detail.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+</script>
+</body>
+</html>
